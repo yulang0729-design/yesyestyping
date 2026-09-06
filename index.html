@@ -458,7 +458,7 @@ loginFields();
 async function loadCloudTeachers(profile){
   const {data:profiles,error:pErr}=await supabaseClient
     .from('yesyes_profiles')
-    .select('id,role,display_name,workspace_id')
+    .select('id,role,display_name,workspace_id,active')
     .in('role',['admin','teacher']);
   if(pErr) throw pErr;
 
@@ -494,15 +494,15 @@ async function loadCloudTeachers(profile){
       account:'', password:'',
       org:w?.description||'ZERO日本語',
       workspace:w?.name||`${p.display_name}｜日语学习空间`,
-      subtitle:w?.description||'每天进步一点点 🌱',
-      logo:'🌱', levels:['N5','N4','N3','N2','N1'], active:true,
+      subtitle:w?.subtitle||'每天进步一点点 🌱',
+      logo:w?.logo||'🌱', levels:w?.opened_levels||['N5','N4','N3','N2','N1'], active:p.active!==false,
       workspaceId:p.workspace_id,
       students:ss.map(s=>({
         id:s.id, name:s.name, level:s.current_level||'N5',
         goal:'', daily:s.daily_goal||20, code:s.invite_code,
         correct:0, words:0,
         sound:s.sound_type||'tofu', volume:typeof s.volume==='number'?s.volume/100:.65,
-        mode:'word', user_id:s.user_id, opened_levels:s.opened_levels||['N5']
+        mode:'word', user_id:s.user_id, active:s.active!==false, opened_levels:s.opened_levels||['N5']
       }))
     };
   });
@@ -574,13 +574,17 @@ async function login(){
 
   const {data:profile,error:pErr}=await supabaseClient
     .from('yesyes_profiles')
-    .select('id,role,display_name,workspace_id')
+    .select('id,role,display_name,workspace_id,active')
     .eq('id',data.user.id)
     .maybeSingle();
 
   if(pErr||!profile){
     await supabaseClient.auth.signOut();
     return alert('这个账号还没有绑定 yesyes_profiles。请先在 Supabase 中创建对应教师/管理员资料。');
+  }
+  if(profile.active===false){
+    await supabaseClient.auth.signOut();
+    return alert('这个账号已被总控停用，请联系管理员。');
   }
   if(profile.role!==r){
     await supabaseClient.auth.signOut();
@@ -600,8 +604,9 @@ async function restoreSession(){
     const user=data?.session?.user;
     if(!user)return;
     const {data:profile,error}=await supabaseClient.from('yesyes_profiles')
-      .select('id,role,display_name,workspace_id').eq('id',user.id).maybeSingle();
+      .select('id,role,display_name,workspace_id,active').eq('id',user.id).maybeSingle();
     if(error||!profile)return;
+    if(profile.active===false){ try{await supabaseClient.auth.signOut()}catch(_){ } return; }
     currentProfile=profile;
     await loadCloudTeachers(profile);
     current=profile.role==='admin'?{type:'admin'}:{type:'teacher',teacherId:profile.id};
@@ -632,10 +637,13 @@ function renderAdmin(tab='overview'){
   el('topLogo').textContent='🛠️';el('topTitle').textContent='yesyes ADMIN';el('topSub').textContent='总控管理后台';el('rolePill').textContent='总控管理员';
   const tabs=[['overview','📊 总览'],['teachers','👩‍🏫 教师管理'],['vocab','📚 词库管理'],['data','📈 学习数据'],['settings','⚙️ 系统设置']];
   let body='';
-  if(tab==='overview') body=`<div class="grid4"><div class="stat card"><b>${db.teachers.length}</b><span>教师数量</span></div><div class="stat card"><b>${db.teachers.reduce((a,t)=>a+t.students.length,0)}</b><span>学员数量</span></div><div class="stat card"><b>10,199</b><span>N5—N1词汇</span></div><div class="stat card"><b>云端数据库</b><span>Supabase</span></div></div><div class="section card"><div class="section-head"><div><h3>平台概览</h3><p>总控读取云端教师与学员数据；教师管理自己的学员。</p></div><button class="btn" onclick="adminNav('teachers')">管理教师</button></div><div class="notice">当前版本已经接入 Supabase Auth + 云端数据读取。教师账号可直接登录；学员邀请码兑换接口下一步接入。</div></div>`;
-  if(tab==='teachers') body=`<div class="section card"><div class="section-head"><div><h3>教师管理</h3><p>教师资料与工作台信息来自 Supabase。</p></div><button class="btn" onclick="openTeacherModal()">＋ 添加教师</button></div><div class="notice" style="margin-bottom:14px">提示：浏览器端不能安全地直接创建 Auth 用户。新增教师时，请先在 Supabase Authentication 创建登录账号，再在这里绑定资料。后续可以用安全 Edge Function 把这一步做成真正的“一键添加教师”。</div><table class="table"><thead><tr><th>教师</th><th>工作台</th><th>可用等级</th><th>学员</th><th>操作</th></tr></thead><tbody>${db.teachers.map(t=>`<tr><td><b>${t.name}</b><br><span style="font-size:11px;color:var(--muted)">${t.id}</span></td><td>${t.logo} ${t.workspace}<br><span style="font-size:11px;color:var(--muted)">${t.subtitle}</span></td><td>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</td><td>${t.students.length} 人</td><td><div class="actions"><button class="mini" onclick="openTeacherModal('${t.id}')">编辑</button><button class="mini" onclick="teacherPreview('${t.id}')">预览</button></div></td></tr>`).join('')}</tbody></table></div>`;
+  const allStudents=db.teachers.flatMap(t=>t.students);
+  const activeTeachers=db.teachers.filter(t=>t.active!==false);
+  const activeStudents=allStudents.filter(s=>s.active!==false);
+  if(tab==='overview') body=`<div class="grid4"><div class="stat card"><b>${activeTeachers.length}</b><span>正常教师</span></div><div class="stat card"><b>${activeStudents.length}</b><span>正常学员</span></div><div class="stat card"><b>10,199</b><span>N5—N1词汇</span></div><div class="stat card"><b>云端数据库</b><span>Supabase</span></div></div><div class="section card"><div class="section-head"><div><h3>平台概览</h3><p>总控管理教师状态、工作台资料与学员使用权限。</p></div><button class="btn" onclick="adminNav('teachers')">管理教师</button></div><div class="notice">停用教师会同时停用该教师工作台下的全部学员，但不会删除任何学习记录；恢复教师即可恢复使用。</div></div>`;
+  if(tab==='teachers') body=`<div class="section card"><div class="section-head"><div><h3>教师管理</h3><p>教师资料、工作台信息与使用状态统一由总控管理。</p></div><button class="btn" onclick="openTeacherModal()">＋ 添加教师</button></div><div class="notice" style="margin-bottom:14px">新增教师时，请先在 Supabase → Authentication → Users 创建登录账号，再在这里绑定 User ID。教师密码不会保存在本网页。</div><table class="table"><thead><tr><th>教师</th><th>状态</th><th>工作台</th><th>可用等级</th><th>学员</th><th>操作</th></tr></thead><tbody>${db.teachers.map(t=>`<tr><td><b>${t.name}</b><br><span style="font-size:11px;color:var(--muted)">${t.id}</span></td><td>${t.active!==false?'<span class="tag">🟢 正常</span>':'<span class="tag" style="opacity:.65">🔴 已停用</span>'}</td><td>${t.logo} ${t.workspace}<br><span style="font-size:11px;color:var(--muted)">${t.subtitle}</span></td><td>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</td><td>${t.students.filter(s=>s.active!==false).length} / ${t.students.length} 人</td><td><div class="actions"><button class="mini" onclick="openTeacherModal('${t.id}')">编辑</button><button class="mini" onclick="teacherPreview('${t.id}')">预览</button><button class="mini" onclick="toggleTeacher('${t.id}')">${t.active!==false?'停用教师':'恢复教师'}</button></div></td></tr>`).join('')}</tbody></table></div>`;
   if(tab==='vocab') body=`<div class="section card"><div class="section-head"><div><h3>词库管理</h3><p>全平台共享 N5—N1 词库。</p></div></div><div class="grid4">${[['N5','710'],['N4','676'],['N3','2,246'],['N2','3,636']].map(x=>`<div class="stat card"><b>${x[1]}</b><span>${x[0]} 词汇</span></div>`).join('')}<div class="stat card"><b>2,931</b><span>N1 词汇</span></div></div></div>`;
-  if(tab==='data') {const students=db.teachers.flatMap(t=>t.students.map(s=>({...s,teacher:t.name})));body=`<div class="section card"><div class="section-head"><div><h3>学习数据</h3><p>学生基础资料来自云端；详细学习记录将逐步接入。</p></div></div><table class="table"><thead><tr><th>教师</th><th>学员</th><th>当前等级</th><th>每日目标</th><th>已学词汇</th><th>正确率</th></tr></thead><tbody>${students.map(s=>`<tr><td>${s.teacher}</td><td><b>${s.name}</b></td><td><span class="tag">${s.level}</span></td><td>${s.daily} 词</td><td>${s.words||0}</td><td>${s.correct||0}%</td></tr>`).join('')}</tbody></table></div>`}
+  if(tab==='data') {const students=db.teachers.flatMap(t=>t.students.map(s=>({...s,teacher:t.name,teacherActive:t.active!==false})));body=`<div class="section card"><div class="section-head"><div><h3>学习数据</h3><p>学生基础资料来自云端；停用账号仍保留历史数据。</p></div></div><table class="table"><thead><tr><th>教师</th><th>学员</th><th>状态</th><th>当前等级</th><th>每日目标</th><th>已学词汇</th><th>正确率</th></tr></thead><tbody>${students.map(s=>`<tr><td>${s.teacher}</td><td><b>${s.name}</b></td><td>${s.active!==false&&s.teacherActive?'<span class="tag">正常</span>':'<span class="tag">已停用</span>'}</td><td><span class="tag">${s.level}</span></td><td>${s.daily} 词</td><td>${s.words||0}</td><td>${s.correct||0}%</td></tr>`).join('')}</tbody></table></div>`}
   if(tab==='settings') body=`<div class="section card"><div class="section-head"><div><h3>系统设置</h3><p>当前云端环境。</p></div></div><div class="setting-row"><label>产品名称</label><span>yesyes 日语学习空间</span></div><div class="setting-row"><label>学习模式</label><span>单词打字 / 基础句子</span></div><div class="setting-row"><label>数据存储</label><span class="tag">Supabase 云端</span></div></div>`;
   el('adminView').innerHTML=`<div class="nav">${tabs.map(x=>`<button class="${tab===x[0]?'active':''}" onclick="adminNav('${x[0]}')">${x[1]}</button>`).join('')}</div>${body}`;
 }
@@ -654,38 +662,55 @@ async function saveTeacher(id){
   if(!id){
     const authId=el('f_authid').value.trim();
     if(!authId)return alert('请填写教师 Auth 用户 UID');
-    const {error:pErr}=await supabaseClient.from('yesyes_profiles').upsert({id:authId,role:'teacher',display_name:name,workspace_id:null},{onConflict:'id'});
+    const {error:pErr}=await supabaseClient.from('yesyes_profiles').upsert({id:authId,role:'teacher',display_name:name,workspace_id:null,active:true},{onConflict:'id'});
     if(pErr)return alert('保存教师资料失败：'+pErr.message);
-    const {data:w,error:wErr}=await supabaseClient.from('yesyes_workspaces').insert({name:workspace,description:org,owner_id:authId}).select().single();
+    const {data:w,error:wErr}=await supabaseClient.from('yesyes_workspaces').insert({name:workspace,description:org,subtitle,logo,opened_levels:levels,owner_id:authId}).select().single();
     if(wErr)return alert('创建工作台失败：'+wErr.message);
-    const {error:uErr}=await supabaseClient.from('yesyes_profiles').update({workspace_id:w.id,display_name:name}).eq('id',authId);
+    const {error:uErr}=await supabaseClient.from('yesyes_profiles').update({workspace_id:w.id,display_name:name,active:true}).eq('id',authId);
     if(uErr)return alert('绑定工作台失败：'+uErr.message);
   }else{
     const t=db.teachers.find(x=>x.id===id);
     const {error:pErr}=await supabaseClient.from('yesyes_profiles').update({display_name:name}).eq('id',id);
     if(pErr)return alert('更新教师失败：'+pErr.message);
     if(t.workspaceId){
-      const {error:wErr}=await supabaseClient.from('yesyes_workspaces').update({name:workspace,description:org,owner_id:id}).eq('id',t.workspaceId);
+      const {error:wErr}=await supabaseClient.from('yesyes_workspaces').update({name:workspace,description:org,subtitle,logo,opened_levels:levels,owner_id:id}).eq('id',t.workspaceId);
       if(wErr)return alert('更新工作台失败：'+wErr.message);
+      // 工作台开放等级变化后，同步到该教师现有学员。
+      const {error:sErr}=await supabaseClient.from('yesyes_students').update({opened_levels:levels}).eq('workspace_id',t.workspaceId);
+      if(sErr)return alert('同步学员等级失败：'+sErr.message);
     }
   }
   closeModal();
   if(currentProfile){await loadCloudTeachers(currentProfile);renderAdmin('teachers')}
 }
 
-function toggleTeacher(id){alert('当前云端版本暂未开放“停用教师”按钮；需要新增 active 字段与安全权限策略后再接入。')}
+async function toggleTeacher(id){
+  const t=db.teachers.find(x=>x.id===id); if(!t)return;
+  const next=t.active===false;
+  const action=next?'恢复':'停用';
+  const count=t.students.filter(s=>s.active!==false).length;
+  if(!confirm(`确定要${action}教师“${t.name}”吗？${next?'':'\n这会同时停用该教师下面 '+count+' 名正常学员。'}\n历史学习数据不会删除。`))return;
+  const {error:pErr}=await supabaseClient.from('yesyes_profiles').update({active:next}).eq('id',id);
+  if(pErr)return alert(`${action}教师失败：`+pErr.message);
+  if(t.workspaceId){
+    const {error:sErr}=await supabaseClient.from('yesyes_students').update({active:next}).eq('workspace_id',t.workspaceId);
+    if(sErr)return alert(`${action}学员失败：`+sErr.message);
+  }
+  await loadCloudTeachers(currentProfile);renderAdmin('teachers');
+}
 function closeModal(){el('modal').classList.add('hidden')}
 function teacherPreview(id){const t=db.teachers.find(x=>x.id===id);alert(`预览工作台：\n\n${t.logo} ${t.workspace}\n${t.subtitle}\n\n可用等级：${t.levels.join(' / ')}\n学员：${t.students.length}人`)}
 
 function renderTeacher(){
   const t=db.teachers.find(x=>x.id===current.teacherId);
   if(!t)return alert('没有找到教师工作台');
+  if(t.active===false)return alert('这个教师账号已被总控停用，请联系管理员。');
   el('topLogo').textContent=t.logo;el('topTitle').textContent=t.workspace;el('topSub').textContent=t.subtitle;el('rolePill').textContent='教师后台';
-  el('teacherView').innerHTML=`<div class="nav"><button class="active">👨‍🎓 我的学员</button><button onclick="alert('学习计划功能预留：以后可按学员制定阶段目标。')">📋 学习计划</button><button onclick="alert('学习数据功能下一步接入云端统计。')">📈 学习数据</button><button onclick="openTeacherModal('${t.id}')">🎨 工作台设置</button></div><div class="teacher-layout"><div><div class="welcome card"><h2>你好，${t.name} 👋</h2><p>学员资料现在保存到 Supabase 云端。你可以添加学员并生成专属邀请码。</p></div><div class="section card"><div class="section-head"><div><h3>我的学员 · ${t.students.length} 人</h3><p>邀请码会保存到云端；学员兑换登录下一步接入。</p></div><button class="btn" onclick="openStudentModal('${t.id}')">＋ 添加学员</button></div>${t.students.length?t.students.map(s=>`<div class="student-card"><div><h4>${s.name} <span class="tag">${s.level}</span></h4><p>目标：${s.goal||'未设置'} · 每日 ${s.daily} 词 · 正确率 ${s.correct||0}% · 已学 ${s.words||0} 词</p><p class="student-code">邀请码：${s.code}</p></div><div class="actions"><button class="mini" onclick="copyText('${s.code}')">复制邀请码</button><button class="mini" onclick="openStudentModal('${t.id}','${s.id}')">编辑</button><button class="mini" onclick="studentPreview('${t.id}','${s.id}')">进入学习端</button></div></div>`).join(''):'<div class="empty">还没有学员。点击右上角“添加学员”即可。</div>'}</div></div><div class="sidecard card"><h4>你的工作台</h4><div class="branding"><div class="bicon">${t.logo}</div><div><b>${t.workspace}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${t.subtitle}</div></div></div><div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8">开放等级：<br>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</div></div></div>`
+  el('teacherView').innerHTML=`<div class="nav"><button class="active">👨‍🎓 我的学员</button><button onclick="alert('学习计划功能预留：以后可按学员制定阶段目标。')">📋 学习计划</button><button onclick="alert('学习数据功能下一步接入云端统计。')">📈 学习数据</button><button onclick="openTeacherModal('${t.id}')">🎨 工作台设置</button></div><div class="teacher-layout"><div><div class="welcome card"><h2>你好，${t.name} 👋</h2><p>这里是你的教师后台。你可以添加、编辑、停用自己的学员，并生成专属邀请码。</p></div><div class="section card"><div class="section-head"><div><h3>我的学员 · ${t.students.filter(s=>s.active!==false).length} 人</h3><p>停用学员不会删除历史学习数据，之后可以恢复。</p></div><button class="btn" onclick="openStudentModal('${t.id}')">＋ 添加学员</button></div>${t.students.length?t.students.map(s=>`<div class="student-card" style="${s.active===false?'opacity:.62':''}"><div><h4>${s.name} <span class="tag">${s.level}</span> ${s.active===false?'<span class="tag">🔴 已停用</span>':''}</h4><p>目标：${s.goal||'未设置'} · 每日 ${s.daily} 词 · 正确率 ${s.correct||0}% · 已学 ${s.words||0} 词</p><p class="student-code">邀请码：${s.code}</p></div><div class="actions"><button class="mini" onclick="copyText('${s.code}')">复制邀请码</button><button class="mini" onclick="openStudentModal('${t.id}','${s.id}')">编辑</button>${s.active===false?`<button class="mini" onclick="toggleStudent('${t.id}','${s.id}')">恢复</button>`:`<button class="mini" onclick="toggleStudent('${t.id}','${s.id}')">停用</button><button class="mini" onclick="studentPreview('${t.id}','${s.id}')">进入学习端</button>`}</div></div>`).join(''):'<div class="empty">还没有学员。点击右上角“添加学员”即可。</div>'}</div></div><div class="sidecard card"><h4>你的工作台</h4><div class="branding"><div class="bicon">${t.logo}</div><div><b>${t.workspace}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${t.subtitle}</div></div></div><div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8">开放等级：<br>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</div></div></div>`
 }
 
 function openStudentModal(tid,sid){
-  const t=db.teachers.find(x=>x.id===tid),s=sid?t.students.find(x=>x.id===sid):{name:'',level:t.levels[0],goal:'',daily:20,code:makeCode(),correct:0,words:0,sound:'tofu',volume:.65,opened_levels:t.levels};
+  const t=db.teachers.find(x=>x.id===tid),s=sid?t.students.find(x=>x.id===sid):{name:'',level:t.levels[0],goal:'',daily:20,code:makeCode(),correct:0,words:0,sound:'tofu',volume:.65,opened_levels:t.levels,active:true};
   el('modal').classList.remove('hidden');
   el('modalBox').innerHTML=`<div class="modalhead"><h3>${sid?'编辑学员':'添加学员'}</h3><button class="x" onclick="closeModal()">×</button></div><div class="field"><label>学员姓名 / 昵称</label><input id="s_name" value="${s.name}"></div><div class="field"><label>老师推荐等级</label><select id="s_level">${t.levels.map(l=>`<option ${s.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label>学习目标（可选）</label><input id="s_goal" value="${s.goal||''}" placeholder="例如 JLPT N3"></div><div class="field"><label>每日学习量</label><select id="s_daily">${[10,20,30,50].map(n=>`<option value="${n}" ${s.daily===n?'selected':''}>${n}</option>`).join('')}</select></div>${sid?`<div class="field"><label>学员邀请码</label><div class="code">${s.code}</div></div>`:''}<button class="btn full" onclick="saveStudent('${tid}','${sid||''}')">保存学员</button>`
 }
@@ -699,19 +724,30 @@ async function saveStudent(tid,sid){
   if(!t.workspaceId)return alert('这个教师还没有绑定工作台');
   if(sid){
     const old=t.students.find(x=>x.id===sid);
-    const {error}=await supabaseClient.from('yesyes_students').update({name,current_level:level,daily_goal:daily,opened_levels:t.levels}).eq('id',sid);
+    const {error}=await supabaseClient.from('yesyes_students').update({name,current_level:level,daily_goal:daily,opened_levels:t.levels}).eq('id',sid).eq('workspace_id',t.workspaceId);
     if(error)return alert('更新学员失败：'+error.message);
     old.name=name;old.level=level;old.daily=daily;old.goal=goal;old.opened_levels=t.levels;
   }else{
     const code=makeCode();
-    const {data,error}=await supabaseClient.from('yesyes_students').insert({workspace_id:t.workspaceId,name,invite_code:code,opened_levels:t.levels,current_level:level,daily_goal:daily,sound_type:'tofu',volume:70}).select().single();
+    const {data,error}=await supabaseClient.from('yesyes_students').insert({workspace_id:t.workspaceId,name,invite_code:code,opened_levels:t.levels,current_level:level,daily_goal:daily,sound_type:'tofu',volume:70,active:true}).select().single();
     if(error)return alert('添加学员失败：'+error.message);
-    t.students.push({id:data.id,name,level,goal,daily,code,correct:0,words:0,sound:'tofu',volume:.7,mode:'word',user_id:null,opened_levels:t.levels});
+    t.students.push({id:data.id,name,level,goal,daily,code,correct:0,words:0,sound:'tofu',volume:.7,mode:'word',user_id:null,active:true,opened_levels:t.levels});
   }
   closeModal();
   await loadCloudTeachers(currentProfile);
   renderTeacher();
 }
+
+async function toggleStudent(tid,sid){
+  const t=db.teachers.find(x=>x.id===tid),s=t?.students.find(x=>x.id===sid); if(!s)return;
+  const next=s.active===false;
+  const action=next?'恢复':'停用';
+  if(!confirm(`确定要${action}学员“${s.name}”吗？\n历史学习数据不会删除。`))return;
+  const {error}=await supabaseClient.from('yesyes_students').update({active:next}).eq('id',sid).eq('workspace_id',t.workspaceId);
+  if(error)return alert(`${action}学员失败：`+error.message);
+  await loadCloudTeachers(currentProfile);renderTeacher();
+}
+
 function copyText(x){navigator.clipboard?.writeText(x).then(()=>alert('邀请码已复制：'+x)).catch(()=>alert('邀请码：'+x))}
 function studentPreview(tid,sid){current={type:'student',teacherId:tid,studentId:sid};show()}
 

@@ -540,12 +540,11 @@ async function login(){
       if(redeemErr)throw redeemErr;
       const row=Array.isArray(redeemed)?redeemed[0]:redeemed;
       if(!row||!row.student_id)throw new Error('邀请码无效或已被其他设备绑定');
-      const {data:w,error:wErr}=await supabaseClient.from('yesyes_workspaces')
-        .select('id,name,description').eq('id',row.workspace_id).single();
-      if(wErr)throw wErr;
+      // 邀请码 RPC 已经返回 workspace_name。学员是匿名 authenticated 用户，
+      // 当前 RLS 不允许其直接读取 yesyes_workspaces，因此这里不要再查询 workspace。
       db={teachers:[{
         id:'teacher_'+row.workspace_id, authId:null, name:row.teacher_name||'我的老师',
-        email:'', account:'', password:'', org:w.description||'', workspace:w.name,
+        email:'', account:'', password:'', org:'', workspace:row.workspace_name||'我的日语学习空间',
         subtitle:'一起把日语打顺手！ 🌱', logo:'🌱',
         levels:row.opened_levels||['N5'], active:true, workspaceId:row.workspace_id,
         students:[{

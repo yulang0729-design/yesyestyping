@@ -1466,9 +1466,17 @@ const AudioEngine2={
   init(){
     try{
       const AC=window.AudioContext||window.webkitAudioContext;
-      if(!AC)return;
+      if(!AC)return false;
       if(!this.ctx)this.ctx=new AC();
-      if(this.ctx.state==='suspended')this.ctx.resume();
+      if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+      return true;
+    }catch(e){return false}
+  },
+  unlock(){
+    try{
+      const ok=this.init();
+      if(!ok||!this.ctx)return;
+      if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     }catch(e){}
   },
   tone(freq,dur,peak,type='sine',offset=0){
@@ -1484,7 +1492,11 @@ const AudioEngine2={
   },
   play(type){
     if(this.mode==='mute'||this.volume<=0)return;
-    this.init();if(!this.ctx)return;
+    if(!this.init()||!this.ctx)return;
+    if(this.ctx.state==='suspended'){
+      this.ctx.resume().then(()=>{if(this.ctx?.state==='running')this.play(type)}).catch(()=>{});
+      return;
+    }
     if(type==='success'){
       this.tone(523.25,.14,.28,'sine');
       this.tone(659.25,.16,.20,'sine',.06);
@@ -1498,6 +1510,15 @@ const AudioEngine2={
     if(this.mode==='mechThock'){this.tone(580,.06,.35,'triangle');this.tone(120,.08,.28,'sine',.01);return}
   }
 };
+
+// V26：移动端浏览器需要在用户手势中解锁 Web Audio。
+// 先点输入框/页面一次即可激活，之后软键盘每次输入都能正常播放键盘音。
+function unlockTypingAudio2(){AudioEngine2.unlock()}
+document.addEventListener('pointerdown',unlockTypingAudio2,{passive:true});
+document.addEventListener('touchstart',unlockTypingAudio2,{passive:true});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)AudioEngine2.unlock();
+});
 
 async function renderStudent(){
   const t=db.teachers.find(x=>x.id===current.teacherId),s=t?.students.find(x=>x.id===current.studentId);

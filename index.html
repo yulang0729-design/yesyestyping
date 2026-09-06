@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#fcf8f2">
+<title>yesyes 日语学习空间 · いらすとや風 解压打字工作台</title>
+<style>
+/* === irasutoya (いらすとや) 水彩插画手账质感体系 === */
+:root {
+  --bg: #fdfbf7;
+  --bg-pattern: #f5eedf;
+  --card: #ffffff;
+  --text: #4a3b32;           /* 温暖手绘栗褐色 */
+  --muted: #8c7a6b;          /* 柔和铅笔棕 */
+  --border-ink: #54433a;      /* いらすとや 标志性粗轮廓墨线 */
+  
+  --ira-green: #689f38;      /* 草原若草绿 */
+  --ira-green-soft: #e8f5e9;
+  --ira-yellow: #fbc02d;     /* 蛋黄暖黄 */
+  --ira-yellow-soft: #fff9c4;
+  --ira-pink: #f06292;       /* 团子粉红 */
+  --ira-pink-soft: #fce4ec;
+  --ira-blue: #4fc3f7;       /* 晴空浅蓝 */
+  --ira-cream: #fffdf9;
+  
+  --shadow-sticker: 0 4px 0 #54433a;
+  --shadow-card: 0 6px 0 #e6dac8, 0 10px 20px rgba(84, 67, 58, 0.06);
+  --radius: 22px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background-color: var(--bg);
+  /* 模拟绘本纸张微弱点阵纹理 */
+  background-image: radial-gradient(var(--bg-pattern) 15%, transparent 16%), radial-gradient(var(--bg-pattern) 15%, transparent 16%);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+  color: var(--text);
+  font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; transition: transform 0.1s ease, box-shadow 0.1s ease; }
+button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink) !important; }
+
+.app { max-width: 1180px; margin: auto; padding: 24px 20px; min-height: 100vh; }
+.hidden { display: none !important; }
+
+/* 绘本贴纸风格卡片 */
+.card {
+  background: var(--card);
+  border: 3px solid var(--border-ink);
+  border-radius: var(--radius);
+  box-shadow: 4px 5px 0 #54433a;
+  position: relative;
+}
+
+/* 顶部导航 */
+.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.logo {
+  width: 52px; height: 52px; border-radius: 18px;
+  background: var(--ira-yellow-soft);
+  border: 3px solid var(--border-ink);
+  display: grid; place-items: center; font-size: 26px;
+  box-shadow: 2px 3px 0 var(--border-ink);
+}
+.brand h1 { font-size: 24px; color: var(--border-ink); font-weight: 800; letter-spacing: 0.5px; }
+.brand p { font-size: 13px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+.pill {
+  border: 2px solid var(--border-ink);
+  background: var(--ira-yellow-soft);
+  color: var(--border-ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+/* 登录入口页 */
+.login { max-width: 540px; margin: 6vh auto 0; padding: 34px 28px; }
+.login h2 { font-size: 28px; color: var(--border-ink); margin-bottom: 8px; font-weight: 800; }
+.login .desc { color: var(--muted); line-height: 1.7; font-size: 14px; margin-bottom: 24px; font-weight: 500; }
+.field { display: grid; gap: 8px; margin: 15px 0; }
+.field label { font-size: 13px; color: var(--border-ink); font-weight: 800; }
+.field input, .field select {
+  height: 48px;
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  padding: 0 14px;
+  background: var(--ira-cream);
+  color: var(--text);
+  outline: none;
+  font-weight: 600;
+}
+.field input:focus, .field select:focus {
+  background: #fff;
+  border-color: var(--ira-green);
+  box-shadow: 0 0 0 4px rgba(104, 159, 56, 0.18);
+}
+.btn {
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  padding: 12px 18px;
+  background: var(--ira-green);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 2px 3px 0 var(--border-ink);
+}
+.btn:hover { background: #558b2f; }
+.btn.soft { background: var(--ira-yellow-soft); color: var(--border-ink); }
+.btn.danger { background: var(--ira-pink-soft); color: var(--border-ink); border-color: var(--border-ink); }
+.btn.full { width: 100%; margin-top: 10px; }
+.demo {
+  margin-top: 20px; padding: 14px;
+  background: #fdf6e7;
+  border: 2px dashed #b8a690;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* 标签导航 */
+.nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.nav button {
+  border: 2px solid var(--border-ink);
+  background: #fff;
+  color: var(--border-ink);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+.nav button.active {
+  background: var(--ira-yellow);
+  box-shadow: inset 1px 2px 0 rgba(0,0,0,0.08), 2px 2px 0 var(--border-ink);
+}
+
+/* 统计卡片与管理总控 */
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.stat { padding: 18px; }
+.stat b { font-size: 30px; color: var(--border-ink); display: block; font-weight: 900; }
+.stat span { font-size: 12px; color: var(--muted); font-weight: 700; }
+.section { margin-top: 16px; padding: 22px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.section-head h3 { font-size: 18px; color: var(--border-ink); font-weight: 800; }
+.section-head p { font-size: 12px; color: var(--muted); font-weight: 600; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th { text-align: left; color: var(--border-ink); font-size: 12px; font-weight: 800; padding: 12px 10px; border-bottom: 2.5px solid var(--border-ink); }
+.table td { padding: 13px 10px; border-bottom: 2px dashed #dfd4c5; font-weight: 600; }
+.table tr:last-child td { border-bottom: 0; }
+.tag {
+  display: inline-block;
+  background: var(--ira-green-soft);
+  color: var(--border-ink);
+  border: 1.5px solid var(--border-ink);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini {
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 2px solid var(--border-ink);
+  background: #fff;
+  color: var(--border-ink);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 1.5px 2px 0 var(--border-ink);
+}
+.empty { padding: 38px; text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; }
+
+/* 弹窗样式 */
+.modal { position: fixed; inset: 0; background: rgba(84, 67, 58, 0.4); display: grid; place-items: center; padding: 20px; z-index: 20; backdrop-filter: blur(2px); }
+.modalbox { width: min(560px, 100%); max-height: 90vh; overflow: auto; padding: 26px; }
+.modalhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.modalhead h3 { color: var(--border-ink); font-weight: 800; }
+.x {
+  border: 2px solid var(--border-ink);
+  background: var(--ira-pink-soft);
+  color: var(--border-ink);
+  width: 36px; height: 36px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+.checks { display: flex; gap: 8px; flex-wrap: wrap; }
+.check {
+  border: 2px solid var(--border-ink);
+  padding: 7px 13px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+.check.on { background: var(--ira-yellow-soft); }
+.code {
+  font-size: 22px; letter-spacing: 2px;
+  color: var(--border-ink);
+  background: var(--ira-yellow-soft);
+  border: 2px dashed var(--border-ink);
+  padding: 13px; border-radius: 14px; text-align: center; font-weight: 900;
+}
+.notice {
+  padding: 12px 14px;
+  background: #fff3e0;
+  border: 2px solid #ffcc80;
+  border-radius: 14px;
+  color: #8d4f16;
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 600;
+}
+
+/* 教师端视图 */
+.teacher-layout { display: grid; grid-template-columns: 1fr 310px; gap: 16px; }
+.welcome { padding: 24px; }
+.welcome h2 { font-size: 26px; color: var(--border-ink); font-weight: 800; }
+.welcome p { font-size: 13px; color: var(--muted); margin-top: 6px; font-weight: 600; }
+.sidecard { padding: 20px; }
+.sidecard h4 { font-size: 13px; color: var(--border-ink); margin-bottom: 12px; font-weight: 800; }
+.branding {
+  display: flex; gap: 12px; align-items: center; padding: 14px;
+  background: var(--ira-cream);
+  border: 2px solid var(--border-ink);
+  border-radius: 16px;
+}
+.branding .bicon { font-size: 28px; }
+.student-card {
+  display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+  border: 2px solid var(--border-ink);
+  background: var(--ira-cream);
+  border-radius: 16px; padding: 14px; margin-bottom: 10px;
+  box-shadow: 2px 3px 0 var(--border-ink);
+}
+.student-card h4 { font-size: 15px; color: var(--border-ink); font-weight: 800; }
+.student-card p { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+.student-code { font-size: 12px; color: var(--ira-green); font-weight: 800; letter-spacing: 1px; }
+
+/* === 学员打字练习主台（いらすとや 手账风格） === */
+.practice-layout { display: grid; grid-template-columns: 1fr 290px; gap: 18px; }
+.practice {
+  min-height: 620px; padding: 28px 20px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; position: relative;
+  background: #ffffff;
+}
+
+/* 绘本右上角 Combo 印章标签 */
+.combo-badge {
+  position: absolute; top: 22px; right: 22px;
+  background: var(--ira-yellow);
+  color: var(--border-ink);
+  border: 2.5px solid var(--border-ink);
+  padding: 6px 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 900; letter-spacing: 0.5px;
+  box-shadow: 2px 3px 0 var(--border-ink);
+  opacity: 0; transform: rotate(-3deg) scale(0.85);
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.combo-badge.show { opacity: 1; transform: rotate(-4deg) scale(1); }
+
+/* 词汇大卡显示 */
+.target {
+  font-size: 64px; font-weight: 900; margin: 18px 0 8px;
+  color: var(--border-ink); letter-spacing: 2px;
+  text-shadow: 2px 2px 0 rgba(220, 205, 185, 0.4);
+}
+.meaning { font-size: 18px; color: var(--muted); min-height: 26px; font-weight: 700; }
+.submeaning { font-size: 13px; color: #a89a8c; min-height: 20px; margin-top: 6px; font-weight: 600; }
+
+/* 饱满插画风输入框 */
+.practice input {
+  width: min(680px, 100%); height: 68px;
+  border: 3px solid var(--border-ink);
+  border-radius: 18px;
+  text-align: center; font-size: 26px; outline: none;
+  margin-top: 18px;
+  background: var(--ira-cream);
+  color: var(--border-ink);
+  font-weight: 800;
+  box-shadow: inset 0 3px 6px rgba(84, 67, 58, 0.05);
+  transition: all 0.2s ease;
+}
+.practice input:focus {
+  border-color: var(--ira-green);
+  background: #ffffff;
+  box-shadow: 0 0 0 5px rgba(104, 159, 56, 0.2);
+}
+.practice input.ok {
+  border-color: var(--ira-green);
+  background: #f1f8e9;
+  box-shadow: 0 0 0 5px rgba(104, 159, 56, 0.25);
+}
+.practice input.bad {
+  border-color: var(--ira-pink);
+  background: #fff8f8;
+  box-shadow: 0 0 0 5px rgba(240, 98, 146, 0.25);
+}
+
+/* 进度槽 */
+.progress {
+  width: min(680px, 100%); height: 12px;
+  background: var(--bg-pattern);
+  border: 2px solid var(--border-ink);
+  border-radius: 999px; overflow: hidden; margin-top: 22px;
+}
+.progress i {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--ira-yellow), var(--ira-green));
+  border-radius: 999px; transition: width 0.3s ease;
+}
+.progressText { font-size: 12px; color: var(--muted); margin-top: 6px; font-weight: 700; }
+.feedback { height: 28px; padding-top: 6px; font-size: 13px; color: var(--muted); font-weight: 700; }
+
+/* 提示胶囊 */
+.practice .hint {
+  display: none; margin-top: 10px; padding: 7px 16px;
+  background: var(--ira-pink-soft);
+  border: 2px dashed var(--border-ink);
+  border-radius: 12px;
+  color: #c2185b;
+  font-size: 14px;
+  font-weight: 800;
+}
+.practice .hint.show { display: inline-block; }
+
+.practice-actions { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+.btn-continue {
+  display: none; padding: 8px 16px;
+  border-radius: 12px; border: 2px solid var(--border-ink);
+  background: var(--ira-pink); color: #fff;
+  font-size: 13px; font-weight: 900; cursor: pointer;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+.btn-continue.show { display: inline-flex; }
+
+/* 模式切换胶囊 Tabs */
+.student-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab {
+  border: 2px solid var(--border-ink);
+  background: #fff; color: var(--border-ink);
+  padding: 8px 16px; border-radius: 999px;
+  font-size: 13px; font-weight: 800;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+.tab.active {
+  background: var(--ira-green);
+  color: #fff;
+}
+
+/* 侧边设置栏与音效控制 */
+.soundbox {
+  margin-top: 16px; padding: 14px;
+  background: var(--ira-yellow-soft);
+  border: 2px solid var(--border-ink);
+  border-radius: 16px;
+}
+.soundbox h5 { font-size: 12px; color: var(--border-ink); margin-bottom: 10px; font-weight: 800; }
+.sound-options { display: flex; gap: 6px; flex-wrap: wrap; }
+.sound-btn {
+  border: 2px solid var(--border-ink);
+  background: #fff; color: var(--border-ink);
+  border-radius: 10px; padding: 6px 10px;
+  font-size: 11px; font-weight: 800;
+  box-shadow: 1.5px 1.5px 0 var(--border-ink);
+}
+.sound-btn.on { background: var(--ira-yellow); }
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 2px dashed #ebdcc8; }
+.setting-row:last-child { border-bottom: 0; }
+.setting-row label { font-size: 12px; color: var(--border-ink); font-weight: 800; }
+.setting-row select {
+  height: 38px; border: 2px solid var(--border-ink);
+  border-radius: 10px; padding: 0 10px;
+  background: #fff; color: var(--text); font-weight: 700;
+}
+.volume-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted); font-weight: 700; }
+.volume-row input { width: 100%; accent-color: var(--ira-green); }
+.volume-row b { color: var(--border-ink); font-size: 11px; min-width: 34px; text-align: right; }
+
+.progress-detail {
+  margin-top: 14px; padding: 14px;
+  background: var(--ira-green-soft);
+  border: 2px solid var(--border-ink);
+  border-radius: 16px;
+}
+.progress-detail h5 { margin: 0 0 10px; color: var(--border-ink); font-size: 12px; font-weight: 800; }
+.level-progress { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 8px; margin: 8px 0; font-size: 11px; color: var(--border-ink); font-weight: 700; }
+.level-track { height: 9px; background: #fff; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--border-ink); }
+.level-track i { display: block; height: 100%; width: 0; background: var(--ira-green); border-radius: 999px; }
+
+.shake { animation: shake .25s ease; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+@media(max-width:850px){
+  .grid4 { grid-template-columns: 1fr 1fr; }
+  .teacher-layout, .practice-layout { grid-template-columns: 1fr; }
+  .top { align-items: flex-start; }
+  .table { min-width: 680px; }
+  .section { overflow: auto; }
+  .app { padding: 16px; }
+  .target { font-size: 46px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="loginView" class="login card">
+    <div class="brand"><div class="logo">🌱</div><div><h1>yesyes 日语学习空间</h1><p>多教师 · 多学员 · 解压打字工作台</p></div></div>
+    <h2 style="margin-top:28px">进入工作台</h2><p class="desc">支持“总控 → 老师 → 学员”三级体系。内置丰富解压打字音效与智能输入法兼容机制。</p>
+    <div class="field"><label>角色</label><select id="role"><option value="admin">总控管理员</option><option value="teacher">教师</option><option value="student">学员</option></select></div>
+    <div id="loginFields"></div><button class="btn full" onclick="login()">进入空间</button>
+    <div class="demo"><b>快捷体验账号：</b><br>总控：admin / 123456<br>教师：zhang / 123456<br>学员：直接输入邀请码（如 XM2026A8 或 XL2026B2）</div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <div class="top"><div class="brand"><div class="logo" id="topLogo">🌱</div><div><h1 id="topTitle">yesyes 日语学习空间</h1><p id="topSub">管理后台</p></div></div><div><span class="pill" id="rolePill"></span> <button class="mini" onclick="logout()">退出</button></div></div>
+    <div id="adminView" class="hidden"></div><div id="teacherView" class="hidden"></div><div id="studentView" class="hidden"></div>
+  </div>
+</div>
+<div id="modal" class="modal hidden"><div class="modalbox card" id="modalBox"></div></div>
+
+<script>
+const KEY='yesyes_v10_demo';
+const seed={teachers:[
+ {id:'t1',name:'张老师',account:'zhang',password:'123456',org:'ZERO日本語',workspace:'张老师｜日语学习空间',subtitle:'每天进步一点点 🌱',logo:'🌿',levels:['N5','N4','N3'],active:true,students:[{id:'s1',name:'小王',level:'N4',goal:'JLPT N3',daily:20,code:'XM2026A8',correct:86,words:428},{id:'s2',name:'小林',level:'N5',goal:'基础入门',daily:10,code:'XL2026B2',correct:92,words:216}]},
+ {id:'t2',name:'李老师',account:'li',password:'123456',org:'ZERO日本語',workspace:'李老师｜日语打字训练',subtitle:'一起把日语打顺手！',logo:'🍵',levels:['N5','N4'],active:true,students:[{id:'s3',name:'小陈',level:'N4',goal:'JLPT N4',daily:20,code:'XC2026C6',correct:79,words:163}]}
+]};
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||seed; let current=null;
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}function el(id){return document.getElementById(id)}
+function loginFields(){const r=el('role').value;let h='';if(r==='admin')h='<div class="field"><label>账号</label><input id="account" value="admin"></div><div class="field"><label>密码</label><input id="password" type="password" value="123456"></div>';if(r==='teacher')h='<div class="field"><label>教师账号</label><input id="account" value="zhang"></div><div class="field"><label>密码</label><input id="password" type="password" value="123456"></div>';if(r==='student')h='<div class="field"><label>学员邀请码</label><input id="invite" placeholder="例如 XM2026A8"></div>';el('loginFields').innerHTML=h}el('role').onchange=loginFields;loginFields();
+function login(){let r=el('role').value;if(r==='admin'){if(el('account').value!=='admin'||el('password').value!=='123456')return alert('演示账号：admin / 123456');current={type:'admin'};show()}else if(r==='teacher'){let t=db.teachers.find(x=>x.account===el('account').value&&x.password===el('password').value);if(!t)return alert('教师账号或密码不正确');current={type:'teacher',teacherId:t.id};show()}else{let code=(el('invite').value||'').trim().toUpperCase();let found=null;for(const t of db.teachers){const s=t.students.find(x=>x.code===code);if(s)found={t,s}}if(!found)return alert('没有找到这个学员邀请码');current={type:'student',teacherId:found.t.id,studentId:found.s.id};show()}}
+function logout(){current=null;learnerState=null;submitLocked=false;imeComposing=false;lastCompositionEnd=0;el('appView').classList.add('hidden');el('loginView').classList.remove('hidden');el('adminView').innerHTML='';el('teacherView').innerHTML='';el('studentView').innerHTML='';el('rolePill').textContent='';el('topTitle').textContent='yesyes 日语学习空间';el('topSub').textContent='管理后台';el('topLogo').textContent='🌱';loginFields()}
+function show(){el('loginView').classList.add('hidden');el('appView').classList.remove('hidden');el('adminView').classList.add('hidden');el('teacherView').classList.add('hidden');el('studentView').classList.add('hidden');if(current.type==='admin'){el('adminView').classList.remove('hidden');renderAdmin('overview')}if(current.type==='teacher'){el('teacherView').classList.remove('hidden');renderTeacher()}if(current.type==='student'){el('studentView').classList.remove('hidden');renderStudent()}}
+function adminNav(tab){renderAdmin(tab)}
+function renderAdmin(tab='overview'){el('topLogo').textContent='🛠️';el('topTitle').textContent='yesyes ADMIN';el('topSub').textContent='总控管理后台';el('rolePill').textContent='总控管理员';
+ const tabs=[['overview','📊 总览'],['teachers','👩‍🏫 教师管理'],['vocab','📚 词库管理'],['data','📈 学习数据'],['settings','⚙️ 系统设置']];
+ let body='';
+ if(tab==='overview') body=`<div class="grid4"><div class="stat card"><b>${db.teachers.length}</b><span>教师数量</span></div><div class="stat card"><b>${db.teachers.reduce((a,t)=>a+t.students.length,0)}</b><span>学员数量</span></div><div class="stat card"><b>10,199</b><span>N5—N1词汇</span></div><div class="stat card"><b>100%</b><span>共享词库</span></div></div><div class="section card"><div class="section-head"><div><h3>平台概览</h3><p>总控负责教师账号与权限；学员由教师自行维护。</p></div><button class="btn" onclick="adminNav('teachers')">管理教师</button></div><div class="notice">当前系统已构建“总控 → 教师 → 学员”三级闭环。后续接入云端数据库即可直接上线。</div></div>`;
+ if(tab==='teachers') body=`<div class="section card"><div class="section-head"><div><h3>教师管理</h3><p>教师授权与权限配置。</p></div><button class="btn" onclick="openTeacherModal()">＋ 添加教师</button></div><table class="table"><thead><tr><th>教师</th><th>工作台</th><th>可用等级</th><th>学员</th><th>状态</th><th>操作</th></tr></thead><tbody>${db.teachers.map(t=>`<tr><td><b>${t.name}</b><br><span style="font-size:11px;color:var(--muted)">${t.account} · ${t.org}</span></td><td>${t.logo} ${t.workspace}<br><span style="font-size:11px;color:var(--muted)">${t.subtitle}</span></td><td>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</td><td>${t.students.length} 人</td><td>${t.active?'🟢 已启用':'⚪ 已停用'}</td><td><div class="actions"><button class="mini" onclick="openTeacherModal('${t.id}')">编辑</button><button class="mini" onclick="teacherPreview('${t.id}')">预览</button><button class="mini" onclick="toggleTeacher('${t.id}')">${t.active?'停用':'启用'}</button></div></td></tr>`).join('')}</tbody></table></div>`;
+ if(tab==='vocab') body=`<div class="section card"><div class="section-head"><div><h3>词库管理</h3><p>全平台共享 N5—N1 词库。</p></div></div><div class="grid4">${[['N5','710'],['N4','676'],['N3','2,246'],['N2','3,636']].map(x=>`<div class="stat card"><b>${x[1]}</b><span>${x[0]} 词汇</span></div>`).join('')}<div class="stat card"><b>2,931</b><span>N1 词汇</span></div></div></div>`;
+ if(tab==='data') {const students=db.teachers.flatMap(t=>t.students.map(s=>({...s,teacher:t.name})));body=`<div class="section card"><div class="section-head"><div><h3>学习数据</h3><p>全平台实时练习统计。</p></div></div><table class="table"><thead><tr><th>教师</th><th>学员</th><th>当前等级</th><th>每日目标</th><th>已学词汇</th><th>正确率</th></tr></thead><tbody>${students.map(s=>`<tr><td>${s.teacher}</td><td><b>${s.name}</b></td><td><span class="tag">${s.level}</span></td><td>${s.daily} 词</td><td>${s.words}</td><td>${s.correct}%</td></tr>`).join('')}</tbody></table></div>`}
+ if(tab==='settings') body=`<div class="section card"><div class="section-head"><div><h3>系统设置</h3><p>全局设置与环境信息。</p></div></div><div class="setting-row"><label>产品名称</label><span>yesyes 日语学习空间</span></div><div class="setting-row"><label>学习模式</label><span>单词打字 / 基础句子</span></div><div class="setting-row"><label>存储状态</label><span class="tag">Local Cache 离线加速已激活</span></div></div>`;
+ el('adminView').innerHTML=`<div class="nav">${tabs.map(x=>`<button class="${tab===x[0]?'active':''}" onclick="adminNav('${x[0]}')">${x[1]}</button>`).join('')}</div>${body}`;
+}
+function openTeacherModal(id){const t=id?db.teachers.find(x=>x.id===id):{name:'',account:'',password:'123456',org:'',workspace:'',subtitle:'',logo:'🌱',levels:['N5'],active:true};el('modal').classList.remove('hidden');el('modalBox').innerHTML=`<div class="modalhead"><h3>${id?'编辑教师':'添加教师'}</h3><button class="x" onclick="closeModal()">×</button></div><div class="field"><label>教师姓名</label><input id="f_name" value="${t.name}"></div><div class="field"><label>登录账号</label><input id="f_account" value="${t.account}"></div><div class="field"><label>初始密码</label><input id="f_password" value="${t.password}"></div><div class="field"><label>所属机构</label><input id="f_org" value="${t.org}"></div><div class="field"><label>工作台名称</label><input id="f_workspace" value="${t.workspace}"></div><div class="field"><label>工作台副标题</label><input id="f_subtitle" value="${t.subtitle}"></div><div class="field"><label>Logo / Emoji</label><input id="f_logo" value="${t.logo}"></div><div class="field"><label>允许使用的 JLPT 等级</label><div class="checks">${['N5','N4','N3','N2','N1'].map(l=>`<button type="button" class="check ${t.levels.includes(l)?'on':''}" onclick="this.classList.toggle('on')">${l}</button>`).join('')}</div></div><button class="btn full" onclick="saveTeacher('${id||''}')">保存教师</button>`}
+function saveTeacher(id){let levels=[...el('modalBox').querySelectorAll('.check.on')].map(x=>x.textContent);if(!levels.length)return alert('至少选择一个等级');let data={name:el('f_name').value.trim(),account:el('f_account').value.trim(),password:el('f_password').value,org:el('f_org').value.trim(),workspace:el('f_workspace').value.trim(),subtitle:el('f_subtitle').value.trim(),logo:el('f_logo').value.trim()||'🌱',levels,active:true};if(!data.name||!data.account||!data.workspace)return alert('请把姓名、账号、工作台名称填完整');if(id){Object.assign(db.teachers.find(x=>x.id===id),data)}else{data.id='t'+Date.now();data.students=[];db.teachers.push(data)}save();closeModal();renderAdmin()}
+function toggleTeacher(id){let t=db.teachers.find(x=>x.id===id);t.active=!t.active;save();renderAdmin()}function closeModal(){el('modal').classList.add('hidden')}
+function teacherPreview(id){let t=db.teachers.find(x=>x.id===id);alert(`预览工作台：\n\n${t.logo} ${t.workspace}\n${t.subtitle}\n\n可用等级：${t.levels.join(' / ')}\n学员：${t.students.length}人`)}
+function renderTeacher(){let t=db.teachers.find(x=>x.id===current.teacherId);el('topLogo').textContent=t.logo;el('topTitle').textContent=t.workspace;el('topSub').textContent=t.subtitle;el('rolePill').textContent='教师后台';el('teacherView').innerHTML=`<div class="nav"><button class="active">👨‍🎓 我的学员</button><button onclick="alert('学习计划功能预留：以后可按学员制定阶段目标。')">📋 学习计划</button><button onclick="alert('学习数据功能预留：以后可查看学员错题本、正确率、学习时长等。')">📈 学习数据</button><button onclick="openTeacherModal('${t.id}')">🎨 工作台设置</button></div><div class="teacher-layout"><div><div class="welcome card"><h2>你好，${t.name} 👋</h2><p>你可以添加学员并生成专属邀请码。学生进入后，可在你开放的等级范围内自主选择练习等级与每日目标。</p></div><div class="section card"><div class="section-head"><div><h3>我的学员 · ${t.students.length} 人</h3><p>将邀请码提供给学生即可登录学习。</p></div><button class="btn" onclick="openStudentModal('${t.id}')">＋ 添加学员</button></div>${t.students.length?t.students.map(s=>`<div class="student-card"><div><h4>${s.name} <span class="tag">${s.level}</span></h4><p>目标：${s.goal||'未设置'} · 每日 ${s.daily} 词 · 正确率 ${s.correct}% · 已学 ${s.words} 词</p><p class="student-code">邀请码：${s.code}</p></div><div class="actions"><button class="mini" onclick="copyText('${s.code}')">复制邀请码</button><button class="mini" onclick="openStudentModal('${t.id}','${s.id}')">编辑</button><button class="mini" onclick="studentPreview('${t.id}','${s.id}')">进入学习端</button></div></div>`).join(''):'<div class="empty">还没有学员。点击右上角“添加学员”即可。</div>'}</div></div><div class="sidecard card"><h4>你的工作台</h4><div class="branding"><div class="bicon">${t.logo}</div><div><b>${t.workspace}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${t.subtitle}</div></div></div><div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8">开放等级：<br>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</div></div></div>`}
+function openStudentModal(tid,sid){let t=db.teachers.find(x=>x.id===tid),s=sid?t.students.find(x=>x.id===sid):{name:'',level:t.levels[0],goal:'',daily:20,code:makeCode(),correct:0,words:0,sound:'tofu'};el('modal').classList.remove('hidden');el('modalBox').innerHTML=`<div class="modalhead"><h3>${sid?'编辑学员':'添加学员'}</h3><button class="x" onclick="closeModal()">×</button></div><div class="field"><label>学员姓名 / 昵称</label><input id="s_name" value="${s.name}"></div><div class="field"><label>老师推荐等级</label><select id="s_level">${t.levels.map(l=>`<option ${s.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label>学习目标（可选）</label><input id="s_goal" value="${s.goal||''}" placeholder="例如 JLPT N3"></div><div class="field"><label>每日学习量</label><select id="s_daily">${[10,20,30,50].map(n=>`<option value="${n}" ${getStudentDaily()===n?'selected':''}>${n}</option>`).join('')}</select></div>${sid?`<div class="field"><label>学员邀请码</label><div class="code">${s.code}</div></div>`:''}<button class="btn full" onclick="saveStudent('${tid}','${sid||''}')">保存学员</button>`}
+function makeCode(){return 'YY'+Math.random().toString(36).slice(2,8).toUpperCase()}
+function saveStudent(tid,sid){let t=db.teachers.find(x=>x.id===tid),data={name:el('s_name').value.trim(),level:el('s_level').value,goal:el('s_goal').value.trim(),daily:+el('s_daily').value,correct:0,words:0,code:makeCode(),sound:'tofu'};if(!data.name)return alert('请输入学员姓名');if(sid){let old=t.students.find(x=>x.id===sid);data.id=old.id;data.code=old.code;data.correct=old.correct;data.words=old.words;data.sound=old.sound||'tofu';Object.assign(old,data)}else{data.id='s'+Date.now();t.students.push(data)}save();closeModal();renderTeacher()}
+function copyText(x){navigator.clipboard?.writeText(x).then(()=>alert('邀请码已复制：'+x)).catch(()=>alert('邀请码：'+x))}
+function studentPreview(tid,sid){current={type:'student',teacherId:tid,studentId:sid};show()}
+
+/* ===== 学员端：v17 强化引擎（连击、错题池、今日目标打卡、离线缓存） ===== */
+const VOCAB_URLS={
+  N5:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n5.json",
+  N4:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n4.json",
+  N3:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n3.json",
+  N2:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n2.json",
+  N1:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n1.json"
+};
+const CN_DICT_URL="https://cdn.jsdelivr.net/gh/lxl66566/Japanese-Chinese-thesaurus@master/final.json";
+const FALLBACK_COUNTS={N5:710,N4:676,N3:2246,N2:3636,N1:2931};
+const SENTENCES=[
+  {level:"N5",jp:"今日はいい天気ですね。",kana:"きょうはいいてんきですね。",cn:"今天天气很好呢。"},
+  {level:"N5",jp:"私は毎日日本語を勉強します。",kana:"わたしはまいにちにほんごをべんきょうします。",cn:"我每天学习日语。"},
+  {level:"N5",jp:"図書館で本を読みます。",kana:"としょかんでほんをよみます。",cn:"在图书馆读书。"},
+  {level:"N5",jp:"朝ご飯を食べてから学校へ行きます。",kana:"あさごはんをたべてからがっこうへいきます。",cn:"吃完早饭后去学校。"},
+  {level:"N5",jp:"週末は家でゆっくり休みます。",kana:"しゅうまつはいえでゆっくりやすみます。",cn:"周末在家好好休息。"},
+  {level:"N5",jp:"毎朝七時に起きます。",kana:"まいあさしちじにおきます。",cn:"每天早上七点起床。"},
+  {level:"N5",jp:"駅まで歩いて十分ぐらいかかります。",kana:"えきまであるいてじゅっぷんぐらいかかります。",cn:"走到车站大约需要十分钟。"},
+  {level:"N5",jp:"学校は月曜日から金曜日までです。",kana:"がっこうはげつようびからきんようびまでです。",cn:"学校从星期一到星期五上课。"},
+  {level:"N5",jp:"昨日スーパーで野菜と果物を買いました。",kana:"きのうすーぱーでやさいとくだものをかいました。",cn:"昨天在超市买了蔬菜和水果。"},
+  {level:"N5",jp:"このかばんは大きくて便利です。",kana:"このかばんはおおきくてべんりです。",cn:"这个包又大又方便。"},
+  {level:"N5",jp:"窓を開けてもいいですか。",kana:"まどをあけてもいいですか。",cn:"可以打开窗户吗？"},
+  {level:"N5",jp:"ここで写真を撮ってはいけません。",kana:"ここでしゃしんをとってはいけません。",cn:"不能在这里拍照。"},
+  {level:"N5",jp:"日本語の先生はとても親切です。",kana:"にほんごのせんせいはとてもしんせつです。",cn:"日语老师非常亲切。"},
+  {level:"N5",jp:"私はコーヒーよりお茶が好きです。",kana:"わたしはこーひーよりおちゃがすきです。",cn:"比起咖啡，我更喜欢茶。"},
+  {level:"N5",jp:"今、友達と駅の前で待っています。",kana:"いまともだちとえきのまえでまっています。",cn:"现在正和朋友在车站前等着。"},
+  {level:"N5",jp:"日曜日に母と料理をしました。",kana:"にちようびにははとりょうりをしました。",cn:"星期天和妈妈一起做了饭。"},
+  {level:"N5",jp:"明日は雨が降ると思います。",kana:"あしたはあめがふるとおもいます。",cn:"我觉得明天会下雨。"},
+  {level:"N5",jp:"この漢字の意味が分かりません。",kana:"このかんじのいみがわかりません。",cn:"我不知道这个汉字的意思。"},
+  {level:"N5",jp:"電車の中で音楽を聞きました。",kana:"でんしゃのなかでおんがくをききました。",cn:"在电车里听了音乐。"},
+  {level:"N5",jp:"一緒に晩ご飯を食べませんか。",kana:"いっしょにばんごはんをたべませんか。",cn:"要不要一起吃晚饭？"},
+  {level:"N5",jp:"私は毎晩十一時ごろ寝ます。",kana:"わたしはまいばんじゅういちじごろねます。",cn:"我每天晚上大约十一点睡觉。"},
+  {level:"N5",jp:"郵便局は銀行の隣にあります。",kana:"ゆうびんきょくはぎんこうのとなりにあります。",cn:"邮局在银行旁边。"},
+  {level:"N5",jp:"猫が机の下で寝ています。",kana:"ねこがつくえのしたでねています。",cn:"猫正在桌子下面睡觉。"},
+  {level:"N5",jp:"昨日は少し忙しかったです。",kana:"きのうはすこしいそがしかったです。",cn:"昨天有点忙。"},
+  {level:"N5",jp:"日本へ行っておいしいものを食べたいです。",kana:"にほんへいっておいしいものをたべたいです。",cn:"我想去日本吃好吃的东西。"},
+  {level:"N4",jp:"週末は友達と映画を見ました。",kana:"しゅうまつはともだちとえいがをみました。",cn:"周末和朋友看了电影。"},
+  {level:"N4",jp:"日本へ行ったら、温泉に入りたいです。",kana:"にほんへいったら、おんせんにはいりたいです。",cn:"如果去了日本，我想泡温泉。"},
+  {level:"N4",jp:"電車が遅れたので、少し遅刻しました。",kana:"でんしゃがおくれたので、すこしちこくしました。",cn:"因为电车晚点，所以稍微迟到了。"},
+  {level:"N4",jp:"昨日買った本をもう読み終わりました。",kana:"きのうかったほんをもうよみおわりました。",cn:"昨天买的书已经读完了。"},
+  {level:"N4",jp:"旅行の前にホテルを予約しておきました。",kana:"りょこうのまえにほてるをよやくしておきました。",cn:"旅行前提前预订好了酒店。"},
+  {level:"N4",jp:"忘れないように、予定を手帳に書いておきます。",kana:"わすれないように、よていをてちょうにかいておきます。",cn:"为了不忘记，我会把计划写在手账上。"},
+  {level:"N4",jp:"この店は安いし、料理もおいしいです。",kana:"このみせはやすいし、りょうりもおいしいです。",cn:"这家店又便宜，菜又好吃。"},
+  {level:"N4",jp:"雨が降っているので、今日は家にいます。",kana:"あめがふっているので、きょうはいえにいます。",cn:"因为正在下雨，今天待在家里。"},
+  {level:"N4",jp:"日本語が少し話せるようになりました。",kana:"にほんごがすこしはなせるようになりました。",cn:"已经变得会说一点日语了。"},
+  {level:"N4",jp:"健康のために毎朝歩くようにしています。",kana:"けんこうのためにまいあさあるくようにしています。",cn:"为了健康，我一直坚持每天早上走路。"},
+  {level:"N4",jp:"先生に教えてもらった方法で勉強しています。",kana:"せんせいにおしえてもらったほうほうでべんきょうしています。",cn:"我正在用老师教我的方法学习。"},
+  {level:"N4",jp:"駅に着いたら、電話してください。",kana:"えきについたら、でんわしてください。",cn:"到了车站后，请给我打电话。"},
+  {level:"N4",jp:"宿題をしてから、テレビを見ました。",kana:"しゅくだいをしてから、てれびをみました。",cn:"做完作业后看了电视。"},
+  {level:"N4",jp:"この料理は思ったより辛くありません。",kana:"このりょうりはおもったよりからくありません。",cn:"这道菜没有想象中那么辣。"},
+  {level:"N4",jp:"来月から新しい仕事を始める予定です。",kana:"らいげつからあたらしいしごとをはじめるよていです。",cn:"计划从下个月开始一份新工作。"},
+  {level:"N4",jp:"友達が来る前に部屋を掃除しました。",kana:"ともだちがくるまえにへやをそうじしました。",cn:"朋友来之前打扫了房间。"},
+  {level:"N4",jp:"この薬を飲んだほうがいいと思います。",kana:"このくすりをのんだほうがいいとおもいます。",cn:"我觉得最好吃这个药。"},
+  {level:"N4",jp:"日本では電車の中で静かにする人が多いです。",kana:"にほんではでんしゃのなかでしずかにするひとがおおいです。",cn:"在日本，很多人在电车里会保持安静。"},
+  {level:"N4",jp:"今日は早く帰らなければなりません。",kana:"きょうははやくかえらなければなりません。",cn:"今天必须早点回去。"},
+  {level:"N4",jp:"料理を作りながら音楽を聞いていました。",kana:"りょうりをつくりながらおんがくをきいていました。",cn:"一边做饭一边听音乐。"},
+  {level:"N4",jp:"子どものころ、よくこの公園で遊びました。",kana:"こどものころ、よくこのこうえんであそびました。",cn:"小时候经常在这个公园玩。"},
+  {level:"N4",jp:"雨でも試合は予定どおり行われます。",kana:"あめでもしあいはよていどおりおこなわれます。",cn:"即使下雨，比赛也会按计划进行。"},
+  {level:"N4",jp:"駅から学校までバスで通っています。",kana:"えきからがっこうまでばすでかよっています。",cn:"我每天坐公交车往返车站和学校。"},
+  {level:"N4",jp:"困ったときは先生に相談してください。",kana:"こまったときはせんせいにそうだんしてください。",cn:"遇到困难时请向老师咨询。"},
+  {level:"N4",jp:"もう少しゆっくり話していただけませんか。",kana:"もうすこしゆっくりはなしていただけませんか。",cn:"可以请您说得再慢一点吗？"},
+  {level:"N3",jp:"忙しいけれど、少しずつ勉強しています。",kana:"いそがしいけれど、すこしずつべんきょうしています。",cn:"虽然很忙，但正在一点一点学习。"},
+  {level:"N3",jp:"新しい環境に慣れるまで時間がかかりました。",kana:"あたらしいかんきょうになれるまでじかんがかかりました。",cn:"适应新环境花了一些时间。"},
+  {level:"N3",jp:"失敗を恐れずに挑戦してみたいです。",kana:"しっぱいをおそれずにちょうせんしてみたいです。",cn:"我想不怕失败地尝试一下。"},
+  {level:"N3",jp:"自分のペースで続けることが大切です。",kana:"じぶんのぺーすでつづけることがたいせつです。",cn:"按照自己的节奏坚持很重要。"},
+  {level:"N3",jp:"仕事が終わったら、駅前のカフェに寄るつもりです。",kana:"しごとがおわったら、えきまえのかふぇによるつもりです。",cn:"工作结束后打算去车站前的咖啡店坐坐。"},
+  {level:"N3",jp:"健康を維持するためには、適度な運動が必要です。",kana:"けんこうをいじするためには、てきどなうんどうがひつようです。",cn:"为了保持健康，需要适度运动。"},
+  {level:"N3",jp:"分からない言葉があれば、辞書で調べるようにしています。",kana:"わからないことばがあれば、じしょでしらべるようにしています。",cn:"遇到不懂的词，我会查词典。"},
+  {level:"N3",jp:"時間がないにもかかわらず、彼は最後まで手伝ってくれました。",kana:"じかんがないにもかかわらず、かれはさいごまでてつだってくれました。",cn:"尽管没有时间，他还是帮忙到了最后。"},
+  {level:"N3",jp:"この問題について、もう少し詳しく説明していただけますか。",kana:"このもんだいについて、もうすこしくわしくせつめいしていただけますか。",cn:"关于这个问题，可以请您再详细说明一下吗？"},
+  {level:"N3",jp:"日本で生活するなら、基本的なマナーを知っておいたほうがいいです。",kana:"にほんでせいかつするなら、きほんてきなまなーをしっておいたほうがいいです。",cn:"如果要在日本生活，最好提前了解基本礼仪。"},
+  {level:"N3",jp:"最近は以前より日本語のニュースが聞き取れるようになりました。",kana:"さいきんはいぜんよりにほんごのにゅーすがききとれるようになりました。",cn:"最近比以前更能听懂日语新闻了。"},
+  {level:"N3",jp:"予定が変更になった場合は、すぐに連絡してください。",kana:"よていがへんこうになったばあいは、すぐにれんらくしてください。",cn:"如果计划有变，请马上联系我。"},
+  {level:"N3",jp:"どんなに忙しくても、毎日少しは復習するようにしています。",kana:"どんなにいそがしくても、まいにちすこしはふくしゅうするようにしています。",cn:"无论多忙，我都会每天复习一点。"},
+  {level:"N3",jp:"この経験を通して、自分に自信が持てるようになりました。",kana:"このけいけんをとおして、じぶんにじしんがもてるようになりました。",cn:"通过这次经历，我变得更加自信了。"},
+  {level:"N3",jp:"将来のことを考えたうえで、進路を決めたいと思います。",kana:"しょうらいのことをかんがえたうえで、しんろをきめたいとおもいます。",cn:"我想在考虑未来的基础上决定发展方向。"},
+  {level:"N3",jp:"説明を聞いたところ、問題の原因が分かりました。",kana:"せつめいをきいたところ、もんだいのげんいんがわかりました。",cn:"听了说明之后，我明白了问题的原因。"},
+  {level:"N3",jp:"日本語を勉強すればするほど、面白くなってきました。",kana:"にほんごをべんきょうすればするほど、おもしろくなってきました。",cn:"日语越学越觉得有意思。"},
+  {level:"N3",jp:"旅行に行く前に、現地の交通事情を調べておきました。",kana:"りょこうにいくまえに、げんちのこうつうじじょうをしらべておきました。",cn:"旅行前提前查了当地的交通情况。"},
+  {level:"N3",jp:"彼は忙しいはずなのに、いつも丁寧に返信してくれます。",kana:"かれはいそがしいはずなのに、いつもていねいにへんしんしてくれます。",cn:"他明明应该很忙，却总是认真回复。"},
+  {level:"N3",jp:"この仕事を終えるには、もう少し時間が必要です。",kana:"このしごとをおえるには、もうすこしじかんがひつようです。",cn:"完成这项工作还需要一点时间。"},
+  {level:"N3",jp:"一人で悩まずに、誰かに相談してみてください。",kana:"ひとりでなやまずに、だれかにそうだんしてみてください。",cn:"不要一个人烦恼，试着找个人商量一下。"},
+  {level:"N3",jp:"環境が変わると、生活のリズムも変わることがあります。",kana:"かんきょうがかわると、せいかつのりずむもかわることがあります。",cn:"环境发生变化后，生活节奏有时也会改变。"},
+  {level:"N3",jp:"目標を達成するためには、毎日の積み重ねが欠かせません。",kana:"もくひょうをたっせいするためには、まいにちのつみかさねがかかせません。",cn:"为了实现目标，每天的积累是不可缺少的。"},
+  {level:"N3",jp:"忙しい時期だからこそ、体調管理を大切にしたいです。",kana:"いそがしいじきだからこそ、たいちょうかんりをたいせつにしたいです。",cn:"正因为是忙碌时期，所以更想重视身体状态管理。"},
+  {level:"N3",jp:"自分では気づかなかった問題を、友達が教えてくれました。",kana:"じぶんではきづかなかったもんだいを、ともだちがおしえてくれました。",cn:"朋友告诉了我一个自己没有注意到的问题。"}
+];
+
+let learnerState=null;
+let submitLocked=false;
+let imeComposing=false;
+let lastCompositionEnd=0;
+const $id=id=>document.getElementById(id);
+const safeJSON2=(k,fallback)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):fallback}catch(e){return fallback}};
+function learnerKey(){return `yesyes_student_${current.teacherId}_${current.studentId}`}
+function todayKey(){return new Date().toISOString().slice(0,10)}
+
+function loadLearnerState(s){
+  const saved=safeJSON2(learnerKey(),{});
+  const today=todayKey();
+  const dailyRecord=saved.dailyRecord||{};
+  const todayDone=dailyRecord[today]||0;
+
+  learnerState={
+    level:s.level||'N5',mode:s.mode||'word',sound:s.sound||'tofu',volume:typeof s.volume==='number'?s.volume:0.65,
+    data:{N5:[],N4:[],N3:[],N2:[],N1:[]},loaded:{N5:false,N4:false,N3:false,N2:false,N1:false},
+    learned:saved.learned||{N5:{},N4:{},N3:{},N2:{},N1:{}},
+    mistakes:saved.mistakes||{},
+    typed:saved.typed||0,correct:saved.correct||0,streak:saved.streak||0,wrong:0,
+    dailyRecord:dailyRecord,todayDone:todayDone,
+    history:saved.history||[],current:null,pool:[],cnDict:null
+  };
+  s.level=learnerState.level;s.mode=learnerState.mode;s.sound=learnerState.sound;s.volume=learnerState.volume;
+  save();
+}
+
+function saveLearner(){
+  if(!learnerState)return;
+  learnerState.dailyRecord[todayKey()]=learnerState.todayDone;
+  localStorage.setItem(learnerKey(),JSON.stringify({
+    learned:learnerState.learned,
+    mistakes:learnerState.mistakes,
+    typed:learnerState.typed,
+    correct:learnerState.correct,
+    streak:learnerState.streak,
+    dailyRecord:learnerState.dailyRecord,
+    history:learnerState.history.slice(0,50)
+  }));
+  const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);
+  s.level=learnerState.level;s.mode=learnerState.mode;s.sound=learnerState.sound;s.volume=learnerState.volume;
+  s.words=Object.values(learnerState.learned).reduce((n,o)=>n+Object.keys(o||{}).length,0);
+  s.correct=learnerState.typed?Math.round(learnerState.correct/learnerState.typed*100):0;
+  save();
+}
+
+function normalize2(s){return String(s||'').trim().replace(/\s+/g,'')}
+function normalizeInput2(s){return normalize2(s).replace(/[～〜〰〰︎~]/g,'〜').replace(/[，,]/g,'、').replace(/[．.]/g,'。').replace(/[！!]/g,'！').replace(/[？?]/g,'？').replace(/[：:]/g,'：').replace(/[；;]/g,'；').replace(/[（(]/g,'（').replace(/[）)]/g,'）').replace(/[「『]/g,'「').replace(/[」』]/g,'」')}
+function compareInput2(s){return normalizeInput2(s).replace(/[～〜〰〰︎~]/g,'').replace(/[、。！？：；「」『』（）【】《》〈〉［］〔〕…・]/g,'').replace(/[，．,.!?;:()[\]{}'"\']/g,'').replace(/\s+/g,'')}
+function answerKey2(s){return compareInput2(s)}
+function kanaToHira2(s){return String(s||'').replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60))}
+function answerVariants2(s){return String(s||'').split(/[;；、,，\\/／]+/).map(x=>x.trim()).filter(Boolean).flatMap(x=>[compareInput2(x),compareInput2(kanaToHira2(x))]).filter(Boolean)}
+function keyFor2(w){return `${w.kanji||w.jp}|${w.kana||w.reading}`}
+function normalizeEntry2(e){const ex=(e.examples||[])[0]||{};return {kanji:e.word||'',kana:e.reading||'',meaning:e.translation_cn||'',example:ex.sentence||'',exampleCN:ex.translation_cn||''}}
+
+async function fetchJSONCached(url, cacheKey){
+  const local=safeJSON2(cacheKey,null);
+  if(local) return local;
+  const r=await fetch(url,{cache:'force-cache'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const data=await r.json();
+  try{localStorage.setItem(cacheKey,JSON.stringify(data))}catch(e){}
+  return data;
+}
+
+async function loadLevel2(lv){
+  if(learnerState.loaded[lv])return;
+  try{
+    const raw=await fetchJSONCached(VOCAB_URLS[lv],'vocab_cache_'+lv);
+    learnerState.data[lv]=(raw.words||[]).map(normalizeEntry2).filter(x=>x.kanji&&x.kana);
+    learnerState.loaded[lv]=true;
+    renderLevelProgress2();
+    if(learnerState.level===lv){
+      buildPool2();
+      renderStudentPractice();
+    }
+  }catch(e){
+    renderStudentPractice(`正在连接词库，请稍候...`);
+  }
+}
+
+async function loadCN2(){
+  try{
+    const raw=await fetchJSONCached(CN_DICT_URL,'yy_cn_dict');
+    learnerState.cnDict=raw;
+  }catch(e){}
+}
+
+function cleanMeaning2(text){if(!text)return '';let s=String(text).replace(/[（(][ぁ-ゖァ-ヺー・\s]+[）)]/g,'');s=s.replace(/^[ぁ-ゖァ-ヺー・\s]+(?=[，,、；;：:])/,'');return s.replace(/\s{2,}/g,' ').trim()}
+function chineseMeaning2(w){if(w.meaning&&/[\u3400-\u9fff]/.test(w.meaning))return cleanMeaning2(w.meaning);const d=learnerState.cnDict;if(!d)return '中文释义加载中…';for(const c of [w.kanji,w.kana])if(d[c]&&/[\u3400-\u9fff]/.test(d[c]))return cleanMeaning2(d[c]);return '中文释义暂缺'}
+function currentPool2(){return learnerState.data[learnerState.level]||[]}
+function isLearned2(w){return !!(learnerState.learned[learnerState.level]&&learnerState.learned[learnerState.level][keyFor2(w)])}
+
+function buildPool2(){
+  const pool=currentPool2();
+  if(!pool.length){return}
+  const unseen=pool.filter(w=>!isLearned2(w));
+  learnerState.pool=unseen.length?unseen:pool;
+  nextQuestion2();
+}
+
+function nextQuestion2(){
+  submitLocked=false;
+  learnerState.wrong=0;
+  const input=$id('typingInput');if(input){input.value='';input.className='input'}
+  
+  if(learnerState.mode==='sentence'){
+    const p=SENTENCES.filter(x=>x.level===learnerState.level);
+    if(!p.length){renderStudentPractice('这个级别暂时没有句子；可先使用单词模式。');return}
+    learnerState.current=p[Math.floor(Math.random()*p.length)];
+    renderSentence2();
+    return;
+  }
+  
+  const mistakeKeys=Object.keys(learnerState.mistakes[learnerState.level]||{});
+  if(mistakeKeys.length>0 && Math.random()<0.22 && learnerState.data[learnerState.level]?.length){
+    const randomKey=mistakeKeys[Math.floor(Math.random()*mistakeKeys.length)];
+    const [kKanji,kKana]=randomKey.split('|');
+    const hit=learnerState.data[learnerState.level].find(x=>x.kanji===kKanji&&x.kana===kKana);
+    if(hit){
+      learnerState.current=hit;
+      renderWord2(true);
+      return;
+    }
+  }
+
+  if(!learnerState.pool.length){buildPool2();return}
+  learnerState.current=learnerState.pool[Math.floor(Math.random()*learnerState.pool.length)];
+  renderWord2(false);
+}
+
+function resetInput2(){
+  const input=$id('typingInput');if(!input)return;
+  input.value='';input.className='input';
+  const fb=$id('feedback');if(fb)fb.textContent='输入假名或汉字后按 Enter 确认';
+  const h=$id('hint');if(h)h.classList.remove('show');
+  const cb=$id('continueBtn');if(cb)cb.className='btn-continue';
+  input.focus();
+}
+
+function renderWord2(isReview=false){
+  const w=learnerState.current;if(!w)return;
+  $id('modeLabel').textContent=`${learnerState.level} · 今日已练 ${learnerState.todayDone}/${getStudentDaily()} 词${isReview?' · 🔄错题复习':''}`;
+  $id('target').textContent=w.kanji;
+  $id('meaning').textContent=chineseMeaning2(w);
+  $id('submeaning').textContent=w.example?`例：${w.example}`:'';
+  $id('hintText').textContent=`正确读音：${w.kana}`;
+  resetInput2();
+  updateStudentProgress();
+  updateComboUI();
+}
+
+function renderSentence2(){
+  const w=learnerState.current;if(!w)return;
+  $id('modeLabel').textContent=`${w.level} · 基础短句练习`;
+  $id('target').textContent=w.jp;
+  $id('meaning').textContent=w.cn;
+  $id('submeaning').textContent='汉字、平假名均可；标点符号可省略';
+  $id('hintText').textContent=`正确读音：${w.kana}`;
+  resetInput2();
+  updateStudentProgress();
+  updateComboUI();
+}
+
+function updateComboUI(){
+  const b=$id('comboBadge');
+  if(!b)return;
+  if(learnerState.streak>=2){
+    b.textContent=`🔥 ${learnerState.streak} Combo`;
+    b.classList.add('show');
+  }else{
+    b.classList.remove('show');
+  }
+}
+
+function escapeRegExp2(s){return String(s||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+function buildMixedSentenceRegex2(jp,kana){
+  const j=compareInput2(kanaToHira2(jp));
+  const k=compareInput2(kanaToHira2(kana));
+  if(!j||!k)return null;
+  const tokens=j.match(/[一-龯々]+|[^一-龯々]+/g)||[];
+  const isKanjiToken=t=>/^[一-龯々]+$/.test(t);
+  const memo=new Map();
+  function align(i,pos){
+    const key=i+'|'+pos;
+    if(memo.has(key))return memo.get(key);
+    if(i===tokens.length){const ok=pos===k.length;memo.set(key,ok?[]:null);return ok?[]:null}
+    const t=tokens[i];
+    if(!isKanjiToken(t)){
+      if(k.startsWith(t,pos)){
+        const rest=align(i+1,pos+t.length);
+        if(rest){const out=[{fixed:t},...rest];memo.set(key,out);return out}
+      }
+      memo.set(key,null);return null;
+    }
+    for(let end=pos+1;end<=k.length;end++){
+      const reading=k.slice(pos,end);
+      if(i+1<tokens.length && !isKanjiToken(tokens[i+1])){
+        const anchor=tokens[i+1];
+        if(!k.startsWith(anchor,end))continue;
+      }
+      const rest=align(i+1,end);
+      if(rest){const out=[{kanji:t,reading},...rest];memo.set(key,out);return out}
+    }
+    memo.set(key,null);return null;
+  }
+  const parts=align(0,0);
+  if(!parts)return null;
+  const body=parts.map(x=>x.fixed!=null?escapeRegExp2(x.fixed):'(?:'+escapeRegExp2(x.kanji)+'|'+escapeRegExp2(x.reading)+')').join('');
+  try{return new RegExp('^'+body+'$')}catch(e){return null}
+}
+function mixedSentenceMatch2(input,jp,kana){
+  const a=compareInput2(kanaToHira2(input));
+  if(!a)return false;
+  const j=compareInput2(kanaToHira2(jp));
+  const k=compareInput2(kanaToHira2(kana));
+  if(a===j||a===k)return true;
+  const re=buildMixedSentenceRegex2(jp,kana);
+  return !!re&&re.test(a);
+}
+function wordMixedMatch2(input,word,kana){const a=answerKey2(input),w=answerKey2(word),k=kanaToHira2(answerKey2(kana));if(!a)return false;if(a===w||a===k)return true;const inChars=[...kanaToHira2(a)],kanaChars=[...k],wordChars=[...kanaToHira2(w)],isKana=ch=>/[ぁ-ゖー]/.test(ch);const allowed=new Set(wordChars.filter(ch=>!isKana(ch)));if(inChars.some(ch=>!isKana(ch)&&!allowed.has(ch)))return false;const memo=new Map();function dfs(i,j){const key=i+'|'+j;if(memo.has(key))return memo.get(key);if(i===inChars.length){const ok=j===kanaChars.length;memo.set(key,ok);return ok}const ch=inChars[i];if(isKana(ch)){const ok=j<kanaChars.length&&ch===kanaChars[j]&&dfs(i+1,j+1);memo.set(key,ok);return ok}for(let end=j+1;end<=kanaChars.length;end++)if(dfs(i+1,end)){memo.set(key,true);return true}memo.set(key,false);return false}return dfs(0,0)}
+function wordAnswerCorrect2(input,w){const a=answerKey2(input);if(!a)return false;const variants=answerVariants2(w.kana).concat(answerVariants2(w.kanji));if(variants.includes(a))return true;return wordMixedMatch2(input,w.kanji,w.kana)}
+function expectedAnswers2(){const w=learnerState.current;return learnerState.mode==='sentence'?{exact:answerVariants2(w.kana).concat(answerVariants2(w.jp)),mixed:true}:answerVariants2(w.kana).concat(answerVariants2(w.kanji))}
+function markLearned2(w){
+  if(!learnerState.learned[learnerState.level])learnerState.learned[learnerState.level]={};
+  learnerState.learned[learnerState.level][keyFor2(w)]=Date.now();
+  if(learnerState.mistakes[learnerState.level]){
+    delete learnerState.mistakes[learnerState.level][keyFor2(w)];
+  }
+}
+
+function recordMistake(w){
+  if(!learnerState.mistakes[learnerState.level]) learnerState.mistakes[learnerState.level]={};
+  learnerState.mistakes[learnerState.level][keyFor2(w)]=(learnerState.mistakes[learnerState.level][keyFor2(w)]||0)+1;
+}
+
+function submit2(){
+  if(submitLocked)return;
+  const w=learnerState.current;if(!w)return;
+  const input=$id('typingInput').value;if(!answerKey2(input))return;
+  const expected=expectedAnswers2();
+  const ok=learnerState.mode==='sentence'?mixedSentenceMatch2(input,w.jp,w.kana):wordAnswerCorrect2(input,w);
+  
+  if(ok){
+    $id('typingInput').className='input ok';
+    $id('feedback').textContent='✓ 太棒啦！继续保持！';
+    $id('hint').classList.remove('show');
+    learnerState.typed++;
+    learnerState.correct++;
+    learnerState.streak++;
+    learnerState.todayDone++;
+    
+    if(learnerState.mode==='word')markLearned2(w);
+    learnerState.history.unshift({text:learnerState.mode==='word'?w.kanji:w.jp,ok:true});
+    learnerState.history=learnerState.history.slice(0,50);
+    
+    AudioEngine2.play('success');
+    updateComboUI();
+    saveLearner();
+    renderStudentStatsOnly();
+    
+    $id('typingInput').value='';
+    submitLocked=true;
+    setTimeout(()=>{nextQuestion2()}, 320);
+  }else{
+    learnerState.typed++;
+    learnerState.streak=0;
+    learnerState.wrong++;
+    updateComboUI();
+    
+    const inp=$id('typingInput');
+    inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');
+    inp.className='input bad';
+    $id('feedback').textContent=`再试一次 (${learnerState.wrong}/3)`;
+    
+    if(learnerState.wrong>=2){
+      $id('hintText').textContent=learnerState.mode==='word'?`读音提示：${w.kana}`:`句子读音：${w.kana}`;
+      $id('hint').classList.add('show');
+    }
+    
+    if(learnerState.wrong>=3){
+      $id('hintText').textContent=learnerState.mode==='word'?`正确答案：${w.kana} / ${w.kanji}`:`正确答案：${w.kana}`;
+      $id('continueBtn').className='btn-continue show';
+      recordMistake(w);
+      learnerState.history.unshift({text:learnerState.mode==='word'?w.kanji:w.jp,ok:false});
+      learnerState.history=learnerState.history.slice(0,50);
+      saveLearner();
+      renderStudentStatsOnly();
+    }
+  }
+}
+
+function updateStudentProgress(){
+  const total=learnerState.loaded[learnerState.level]?learnerState.data[learnerState.level].length:FALLBACK_COUNTS[learnerState.level];
+  const done=Object.keys(learnerState.learned[learnerState.level]||{}).length;
+  const pct=Math.min(100,done/total*100);
+  const p=$id('progressBar');if(p)p.style.width=pct+'%';
+  const pt=$id('progressText');if(pt)pt.textContent=`${learnerState.level} 累计已学 ${done.toLocaleString()} / ${total.toLocaleString()}`;
+}
+
+function renderLevelProgress2(){
+  const box=$id('levelProgressList');if(!box||!learnerState)return;
+  const levels=['N5','N4','N3','N2','N1'];
+  const counts={N5:710,N4:676,N3:2246,N2:3636,N1:2931};
+  box.innerHTML=levels.map(lv=>{
+    const total=learnerState.loaded[lv]&&learnerState.data[lv].length?learnerState.data[lv].length:counts[lv];
+    const done=Object.keys(learnerState.learned[lv]||{}).length;
+    const pct=total?Math.min(100,done/total*100):0;
+    return `<div class="level-progress"><b>${lv}</b><div class="level-track"><i style="width:${pct}%"></i></div><span>${done.toLocaleString()} / ${total.toLocaleString()}</span></div>`;
+  }).join('');
+} 
+
+function renderStudentStatsOnly(){
+  const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);
+  const words=Object.values(learnerState.learned).reduce((n,o)=>n+Object.keys(o||{}).length,0);
+  const acc=learnerState.typed?Math.round(learnerState.correct/learnerState.typed*100):0;
+  s.words=words;s.correct=acc;save();
+  
+  const sw=$id('studentWords'),sa=$id('studentAccuracy');
+  if(sw)sw.textContent=`${words.toLocaleString()} / 10,199`;
+  if(sa)sa.textContent=acc+'%';
+  
+  const mistakeCount=Object.values(learnerState.mistakes).reduce((acc,curr)=>acc+Object.keys(curr||{}).length,0);
+  const sm=$id('studentMistakes');if(sm)sm.textContent=`${mistakeCount} 词`;
+  
+  renderLevelProgress2();
+  updateStudentProgress();
+}
+
+function getStudentDaily(){const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);return s.daily||20}
+
+function renderStudentPractice(msg){
+  const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);
+  s.level=s.level&&t.levels.includes(s.level)?s.level:t.levels[0];
+  loadLearnerStateOnce(s);
+}
+
+function loadLearnerStateOnce(s){
+  if(!learnerState||learnerState.__sid!==s.id){loadLearnerStateInner(s)}
+  const allowed=tLevels();
+  if(!allowed.includes(learnerState.level))learnerState.level=allowed[0];
+  AudioEngine2.mode=learnerState.sound;AudioEngine2.volume=learnerState.volume;
+  $id('topLogo').textContent=db.teachers.find(x=>x.id===current.teacherId).logo;
+  $id('topTitle').textContent=db.teachers.find(x=>x.id===current.teacherId).workspace;
+  $id('topSub').textContent=db.teachers.find(x=>x.id===current.teacherId).subtitle;
+  $id('rolePill').textContent='学员端 · '+s.name;
+}
+
+function loadLearnerStateInner(s){
+  loadLearnerState(s);learnerState.__sid=s.id;
+  const t=db.teachers.find(x=>x.id===current.teacherId);
+  
+  $id('studentView').innerHTML=`
+  <div class="practice-layout">
+    <div class="practice card">
+      <div class="combo-badge" id="comboBadge">🔥 2 Combo</div>
+      <div class="student-tabs">
+        <button id="wordTab2" class="tab active">单词打字</button>
+        <button id="sentenceTab2" class="tab">基础句子</button>
+      </div>
+      <span class="pill" id="modeLabel">${learnerState.level} · 今日目标 ${getStudentDaily()} 词</span>
+      <div class="target" id="target">准备中…</div>
+      <div class="meaning" id="meaning"></div>
+      <div class="submeaning" id="submeaning"></div>
+      
+      <input id="typingInput" class="input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="直接敲入假名或汉字回车...">
+      
+      <div class="progress"><i id="progressBar"></i></div>
+      <div id="progressText" class="progressText"></div>
+      <div class="feedback" id="feedback">输入平假名或汉字后按 Enter 判题。</div>
+      
+      <div id="hint" class="hint"><span id="hintText"></span></div>
+      
+      <div class="practice-actions">
+        <button class="mini" id="hintBtn">提示</button>
+        <button class="mini" id="skipBtn">跳过</button>
+        <button class="btn-continue" id="continueBtn" onclick="nextQuestion2()">记入错题 · 下一个</button>
+      </div>
+    </div>
+    
+    <div class="sidecard card">
+      <h4>${s.name} · 学习看板</h4>
+      <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;margin-bottom:8px;background:var(--ira-cream)">
+        <b id="studentWords">${s.words||0} / 10,199</b><span>累计已学 / N5—N1 全题库</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-cream)">
+          <b id="studentAccuracy" style="font-size:22px">${s.correct||0}%</b><span>正确率</span>
+        </div>
+        <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-pink-soft)">
+          <b id="studentMistakes" style="font-size:22px;color:var(--border-ink)">0 词</b><span>待复习错题</span>
+        </div>
+      </div>
+      
+      <div class="progress-detail">
+        <h5>📚 各级题库已学进度</h5>
+        <div id="levelProgressList"></div>
+      </div>
+      
+      <div class="setting-row">
+        <label>练习级别</label>
+        <select id="studentLevel">${t.levels.map(l=>`<option ${learnerState.level===l?'selected':''}>${l}</option>`).join('')}</select>
+      </div>
+      <div class="setting-row">
+        <label>每日学习量</label>
+        <select id="studentDaily">${[10,20,30,50].map(n=>`<option value="${n}" ${getStudentDaily()===n?'selected':''}>${n} 词</option>`).join('')}</select>
+      </div>
+      
+      <div class="soundbox">
+        <h5>🎧 解压打字音效</h5>
+        <div class="sound-options">
+          ${[['tofu','豆腐音'],['bubble','奶油泡泡'],['mechBlue','青轴机械'],['mechBrown','茶轴轻柔'],['mechThock','麻将木响'],['mute','静音']].map(([v,l])=>`<button class="sound-btn ${learnerState.sound===v?'on':''}" data-sound2="${v}">${l}</button>`).join('')}
+        </div>
+        <div class="volume-row">
+          <span>音量</span>
+          <input id="soundVolume" type="range" min="0" max="100" step="1" value="${Math.round(learnerState.volume*100)}" aria-label="音效音量">
+          <b id="volumeValue">${Math.round(learnerState.volume*100)}%</b>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  
+  bindStudentUI();
+  renderLevelProgress2();
+  renderStudentStatsOnly();
+  nextQuestion2();
+  loadCN2();
+  loadLevel2(learnerState.level);
+}
+
+function tLevels(){const t=db.teachers.find(x=>x.id===current.teacherId);return t.levels.length?t.levels:['N5']}
+
+function bindStudentUI(){
+  $id('studentLevel').onchange=async e=>{
+    learnerState.level=e.target.value;
+    learnerState.pool=[];
+    saveLearner();
+    await loadLevel2(learnerState.level);
+    buildPool2();
+    updateStudentProgress();
+  };
+  
+  $id('studentDaily').onchange=e=>{
+    const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);
+    s.daily=+e.target.value;
+    save();
+    $id('modeLabel').textContent=`${learnerState.level} · 今日已练 ${learnerState.todayDone}/${s.daily} 词`;
+  };
+  
+  $id('wordTab2').onclick=()=>{
+    learnerState.mode='word';saveLearner();
+    $id('wordTab2').classList.add('active');$id('sentenceTab2').classList.remove('active');
+    nextQuestion2();
+  };
+  
+  $id('sentenceTab2').onclick=()=>{
+    learnerState.mode='sentence';saveLearner();
+    $id('sentenceTab2').classList.add('active');$id('wordTab2').classList.remove('active');
+    nextQuestion2();
+  };
+  
+  $id('hintBtn').onclick=()=>{
+    const w=learnerState.current;if(!w)return;
+    $id('hintText').textContent=learnerState.mode==='word'?`正确答案：${w.kana} / ${w.kanji}`:`正确读音：${w.kana}`;
+    $id('hint').classList.add('show');
+    $id('feedback').textContent='已展示提示，不影响得分。';
+  };
+  
+  $id('skipBtn').onclick=()=>nextQuestion2();
+  
+  document.querySelectorAll('[data-sound2]').forEach(b=>b.onclick=()=>{
+    const m=b.dataset.sound2;
+    learnerState.sound=m;AudioEngine2.mode=m;saveLearner();
+    document.querySelectorAll('[data-sound2]').forEach(x=>x.classList.toggle('on',x.dataset.sound2===m));
+    if(m!=='mute')AudioEngine2.play('key');
+  });
+  
+  $id('soundVolume').oninput=e=>{
+    learnerState.volume=+e.target.value/100;AudioEngine2.volume=learnerState.volume;
+    $id('volumeValue').textContent=e.target.value+'%';saveLearner();
+    if(learnerState.volume>0&&learnerState.sound!=='mute')AudioEngine2.play('key');
+  };
+  
+  const inp=$id('typingInput');
+  let compositionRecentlyEnded=false;
+  inp.addEventListener('compositionstart',()=>{imeComposing=true;compositionRecentlyEnded=false});
+  inp.addEventListener('compositionend',()=>{
+    imeComposing=false;
+    compositionRecentlyEnded=true;
+    clearTimeout(inp._imeTimer);
+    inp._imeTimer=setTimeout(()=>{compositionRecentlyEnded=false},220);
+  });
+  
+  inp.addEventListener('keydown',e=>{
+    if(!['Enter','Tab','CapsLock','Shift','Control','Alt','Meta','Escape'].includes(e.key)){
+      AudioEngine2.play('key');
+    }
+    if(e.key==='Enter'){
+      if(imeComposing || e.isComposing)return;
+      if(compositionRecentlyEnded){
+        clearTimeout(inp._imeTimer);
+        inp._imeTimer=setTimeout(()=>{compositionRecentlyEnded=false},80);
+        return;
+      }
+      e.preventDefault();
+      submit2();
+    }
+    if(e.key==='Escape'){inp.value='';inp.className='input'}
+  });
+}
+
+const AudioEngine2={
+  ctx:null,mode:'tofu',volume:.82,
+  init(){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      if(!this.ctx)this.ctx=new AC();
+      if(this.ctx.state==='suspended')this.ctx.resume();
+    }catch(e){}
+  },
+  tone(freq,dur,peak,type='sine',offset=0){
+    if(!this.ctx)return;
+    const t=this.ctx.currentTime+offset;
+    const gain=this.ctx.createGain(),osc=this.ctx.createOscillator();
+    osc.type=type;osc.connect(gain);gain.connect(this.ctx.destination);
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0001,peak*this.volume),t+.003);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    osc.frequency.setValueAtTime(freq,t);
+    osc.start(t);osc.stop(t+dur+.01);
+  },
+  play(type){
+    if(this.mode==='mute'||this.volume<=0)return;
+    this.init();if(!this.ctx)return;
+    if(type==='success'){
+      this.tone(523.25,.14,.28,'sine');
+      this.tone(659.25,.16,.20,'sine',.06);
+      this.tone(783.99,.20,.16,'sine',.12);
+      return;
+    }
+    if(this.mode==='tofu'){this.tone(160,.08,.36,'sine');return}
+    if(this.mode==='bubble'){this.tone(380,.07,.26,'sine');this.tone(640,.09,.20,'sine',.03);return}
+    if(this.mode==='mechBlue'){this.tone(2200,.03,.35,'square');this.tone(1100,.04,.15,'triangle',.01);return}
+    if(this.mode==='mechBrown'){this.tone(980,.05,.30,'triangle');this.tone(280,.06,.20,'sine',.008);return}
+    if(this.mode==='mechThock'){this.tone(580,.06,.35,'triangle');this.tone(120,.08,.28,'sine',.01);return}
+  }
+};
+
+function renderStudent(){
+  const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);
+  if(!learnerState||learnerState.__sid!==s.id){loadLearnerStateInner(s)}else{loadLearnerStateOnce(s);bindStudentUI();nextQuestion2()}
+}
+</script>
+</body>
+</html>

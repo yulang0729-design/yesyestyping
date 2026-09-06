@@ -1520,6 +1520,8 @@ function bindStudentUI(){
   const inp=$id('typingInput');
   let compositionRecentlyEnded=false;
   inp.addEventListener('focus',()=>AudioEngine2.unlock(),{passive:true});
+  inp.addEventListener('pointerdown',()=>AudioEngine2.unlock(),{passive:true});
+  inp.addEventListener('touchstart',()=>AudioEngine2.unlock(),{passive:true});
   inp.addEventListener('compositionstart',()=>{imeComposing=true;compositionRecentlyEnded=false});
   inp.addEventListener('compositionend',()=>{
     imeComposing=false;
@@ -1530,24 +1532,30 @@ function bindStudentUI(){
   
   let lastSoundValue=inp.value;
   let lastSoundAt=0;
+  let pendingInsertSound=false;
+  const triggerTypingSound=()=>{
+    if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
+    const now=Date.now();
+    if(now-lastSoundAt<35)return;
+    lastSoundAt=now;
+    AudioEngine2.play('key');
+  };
   const playInputSound=()=>{
     if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
     const now=Date.now();
-    if(inp.value!==lastSoundValue && now-lastSoundAt>28){
+    if(inp.value!==lastSoundValue && now-lastSoundAt>35){
       lastSoundValue=inp.value;
       lastSoundAt=now;
       AudioEngine2.play('key');
     }
+    pendingInsertSound=false;
   };
-  inp.addEventListener('input',()=>{
-    // 移动端/鸿蒙输入法经常不把普通字符作为可用的 keydown 事件，改由实际 input 变化兜底。
-    if(!imeComposing) playInputSound();
-  });
-  inp.addEventListener('compositionend',()=>{
-    setTimeout(playInputSound,0);
-  });
+
+  // 物理键盘：字符直接触发；IME 组合输入交给 beforeinput/input/compositionend。
   inp.addEventListener('keydown',e=>{
-    // 删除键仍用 keydown，字符输入交给 input 事件，避免华为/日语 IME 漏音或重复响。
+    if(!imeComposing && !e.isComposing && e.key && e.key.length===1){
+      triggerTypingSound();
+    }
     if(e.key==='Backspace'||e.key==='Delete') AudioEngine2.play('key');
     if(e.key==='Enter'){
       if(imeComposing || e.isComposing)return;
@@ -1561,6 +1569,53 @@ function bindStudentUI(){
     }
     if(e.key==='Escape'){inp.value='';inp.className='input'}
   });
+
+  // 移动端/鸿蒙/安卓：beforeinput 是比 keydown 更可靠的输入入口。
+  inp.addEventListener('beforeinput',e=>{
+    const t=String(e.inputType||'');
+    if(t.startsWith('insert')){
+      pendingInsertSound=true;
+      setTimeout(()=>{
+        if(pendingInsertSound){
+          if(inp.value!==lastSoundValue){
+            lastSoundValue=inp.value;
+            triggerTypingSound();
+          }
+          pendingInsertSound=false;
+        }
+      },45);
+    }
+  });
+
+  inp.addEventListener('input',()=>{
+    if(!imeComposing) playInputSound();
+  });
+
+  inp.addEventListener('compositionend',()=>{
+    imeComposing=false;
+    pendingInsertSound=true;
+    setTimeout(()=>{
+      if(inp.value!==lastSoundValue){
+        lastSoundValue=inp.value;
+        triggerTypingSound();
+      }
+      pendingInsertSound=false;
+    },0);
+  });
+
+  // 最后一道保险：部分软键盘只更新 input.value，事件时序却异常。
+  const soundPoll=setInterval(()=>{
+    if(document.hidden || document.activeElement!==inp || imeComposing)return;
+    if(inp.value!==lastSoundValue){
+      lastSoundValue=inp.value;
+      triggerTypingSound();
+    }
+  },70);
+  inp._soundPoll=soundPoll;
+  inp.addEventListener('blur',()=>{
+    if(inp._soundPoll){clearInterval(inp._soundPoll);inp._soundPoll=null;}
+  },{once:true});
+
 }
 
 const AudioEngine2={

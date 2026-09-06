@@ -486,6 +486,35 @@ async function loadCloudTeachers(profile){
     }
   }
 
+  // V27：教师/总控后台同时读取云端学习统计，不再只显示本地缓存里的 0。
+  const studentIds=students.map(s=>s.id);
+  let learningRows=[],typingRows=[];
+  if(studentIds.length){
+    const {data:lr,error:lrErr}=await supabaseClient
+      .from('yesyes_learning_records')
+      .select('student_id,status')
+      .in('student_id',studentIds);
+    if(lrErr) console.warn('读取学习进度统计失败',lrErr); else learningRows=lr||[];
+
+    const {data:tr,error:trErr}=await supabaseClient
+      .from('yesyes_typing_records')
+      .select('student_id,is_correct')
+      .in('student_id',studentIds);
+    if(trErr) console.warn('读取打字记录统计失败',trErr); else typingRows=tr||[];
+  }
+
+  const statByStudent={};
+  studentIds.forEach(id=>statByStudent[id]={words:0,typed:0,correct:0});
+  learningRows.forEach(r=>{
+    if((r.status==='known'||r.status==='mastered')&&statByStudent[r.student_id]) statByStudent[r.student_id].words++;
+  });
+  typingRows.forEach(r=>{
+    const x=statByStudent[r.student_id];
+    if(!x)return;
+    x.typed++;
+    if(r.is_correct)x.correct++;
+  });
+
   db.teachers=teacherProfiles.map(p=>{
     const w=workspaces.find(x=>x.id===p.workspace_id);
     const ss=students.filter(s=>s.workspace_id===p.workspace_id);
@@ -497,13 +526,16 @@ async function loadCloudTeachers(profile){
       subtitle:w?.subtitle||'每天进步一点点 🌱',
       logo:w?.logo||'🌱', levels:w?.opened_levels||['N5','N4','N3','N2','N1'], active:p.active!==false,
       workspaceId:p.workspace_id,
-      students:ss.map(s=>({
-        id:s.id, name:s.name, level:s.current_level||'N5',
-        goal:'', daily:s.daily_goal||20, code:s.invite_code,
-        correct:0, words:0,
-        sound:s.sound_type||'tofu', volume:typeof s.volume==='number'?s.volume/100:.65,
-        mode:'word', user_id:s.user_id, active:s.active!==false, opened_levels:s.opened_levels||['N5']
-      }))
+      students:ss.map(s=>{
+        const st=statByStudent[s.id]||{words:0,typed:0,correct:0};
+        return {
+          id:s.id, name:s.name, level:s.current_level||'N5',
+          goal:'', daily:s.daily_goal||20, code:s.invite_code,
+          correct:st.typed?Math.round(st.correct/st.typed*100):0, words:st.words,
+          sound:s.sound_type||'tofu', volume:typeof s.volume==='number'?s.volume/100:.65,
+          mode:'word', user_id:s.user_id, active:s.active!==false, opened_levels:s.opened_levels||['N5']
+        };
+      })
     };
   });
 }
@@ -1146,7 +1178,7 @@ function submit2(){
   const input=$id('typingInput').value;if(!answerKey2(input))return;
   const expected=expectedAnswers2();
   const ok=learnerState.mode==='sentence'?mixedSentenceMatch2(input,w.jp,w.kana):wordAnswerCorrect2(input,w);
-  syncAnswerCloud(w,ok,input);
+  void syncAnswerCloud(w,ok,input);
   
   if(ok){
     $id('typingInput').className='input ok';
@@ -1435,6 +1467,7 @@ function bindStudentUI(){
   
   const inp=$id('typingInput');
   let compositionRecentlyEnded=false;
+  inp.addEventListener('focus',()=>AudioEngine2.unlock(),{passive:true});
   inp.addEventListener('compositionstart',()=>{imeComposing=true;compositionRecentlyEnded=false});
   inp.addEventListener('compositionend',()=>{
     imeComposing=false;
@@ -1443,10 +1476,27 @@ function bindStudentUI(){
     inp._imeTimer=setTimeout(()=>{compositionRecentlyEnded=false},220);
   });
   
-  inp.addEventListener('keydown',e=>{
-    if(!['Enter','Tab','CapsLock','Shift','Control','Alt','Meta','Escape'].includes(e.key)){
+  let lastSoundValue=inp.value;
+  let lastSoundAt=0;
+  const playInputSound=()=>{
+    if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
+    const now=Date.now();
+    if(inp.value!==lastSoundValue && now-lastSoundAt>28){
+      lastSoundValue=inp.value;
+      lastSoundAt=now;
       AudioEngine2.play('key');
     }
+  };
+  inp.addEventListener('input',()=>{
+    // 移动端/鸿蒙输入法经常不把普通字符作为可用的 keydown 事件，改由实际 input 变化兜底。
+    if(!imeComposing) playInputSound();
+  });
+  inp.addEventListener('compositionend',()=>{
+    setTimeout(playInputSound,0);
+  });
+  inp.addEventListener('keydown',e=>{
+    // 删除键仍用 keydown，字符输入交给 input 事件，避免华为/日语 IME 漏音或重复响。
+    if(e.key==='Backspace'||e.key==='Delete') AudioEngine2.play('key');
     if(e.key==='Enter'){
       if(imeComposing || e.isComposing)return;
       if(compositionRecentlyEnded){

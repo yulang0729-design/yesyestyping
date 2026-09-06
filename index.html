@@ -417,7 +417,8 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
     <h2 style="margin-top:28px">进入工作台</h2><p class="desc">支持“总控 → 老师 → 学员”三级体系。内置丰富解压打字音效与智能输入法兼容机制。</p>
     <div class="field"><label>角色</label><select id="role"><option value="admin">总控管理员</option><option value="teacher">教师</option><option value="student">学员</option></select></div>
     <div id="loginFields"></div><button class="btn full" onclick="login()">进入空间</button>
-    <div class="demo"><b>云端登录：</b><br>总控：yesyes@yulang.com + 你的 Supabase 密码<br>教师：teacher@test.com + 该教师 Supabase 密码<br>学员：邀请码登录将在下一步接入安全兑换接口。</div>
+    <button class="btn soft full" style="margin-top:10px" onclick="startGuestExperience()">🌱 直接体验 N5（无需登录）</button>
+    <div class="demo"><b>云端登录：</b><br>总控：yesyes@yulang.com + 你的 Supabase 密码<br>教师：teacher@test.com + 该教师 Supabase 密码<br>学员：输入老师邀请码即可进入学习空间。<br>自由体验：无需登录，默认开放 N5 词库。</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -436,6 +437,7 @@ const KEY='yesyes_cloud_v1';
 let db={teachers:[]};
 let current=null;
 let currentProfile=null;
+let isGuest=false;
 
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify({cachedAt:Date.now()}))}catch(e){}
@@ -447,7 +449,7 @@ function loginFields(){
   let h='';
   if(r==='admin') h='<div class="field"><label>管理员邮箱</label><input id="account" value="yesyes@yulang.com" autocomplete="username"></div><div class="field"><label>密码</label><input id="password" type="password" autocomplete="current-password" placeholder="请输入 Supabase 登录密码"></div>';
   if(r==='teacher') h='<div class="field"><label>教师邮箱</label><input id="account" value="teacher@test.com" autocomplete="username"></div><div class="field"><label>密码</label><input id="password" type="password" autocomplete="current-password" placeholder="请输入教师密码"></div>';
-  if(r==='student') h='<div class="field"><label>学员邀请码</label><input id="invite" placeholder="例如 XM2026A8"></div><div class="notice">学员邀请码云端登录将在下一步接入安全兑换接口；现在可以先由教师端“进入学习端”预览。</div>';
+  if(r==='student') h='<div class="field"><label>学员邀请码</label><input id="invite" placeholder="例如 YYVISNET3" autocomplete="off" autocapitalize="characters"></div><div class="notice">输入老师提供的邀请码即可进入自己的学习空间。无需邮箱、密码或注册账号。</div>';
   el('loginFields').innerHTML=h;
 }
 el('role').onchange=loginFields;
@@ -506,10 +508,63 @@ async function loadCloudTeachers(profile){
   });
 }
 
+function startGuestExperience(){
+  isGuest=true;
+  currentProfile=null;
+  const guestTeacher={
+    id:'guest_teacher', authId:null, name:'自由体验', email:'', account:'', password:'',
+    org:'yesyes', workspace:'yesyes N5 免费体验', subtitle:'不用登录，先打几个词试试看 🌱',
+    logo:'🌱', levels:['N5'], active:true, workspaceId:null,
+    students:[{
+      id:'guest_student', name:'体验用户', level:'N5', goal:'N5 免费体验', daily:10, code:'',
+      correct:0, words:0, sound:'tofu', volume:.7, mode:'word', user_id:null, opened_levels:['N5']
+    }]
+  };
+  db={teachers:[guestTeacher]};
+  current={type:'student',teacherId:'guest_teacher',studentId:'guest_student'};
+  show();
+}
+
 async function login(){
   const r=el('role').value;
   if(r==='student'){
-    return alert('学员邀请码云端登录正在接入安全兑换接口。当前请先使用教师端“进入学习端”测试学员功能。');
+    const code=(el('invite').value||'').trim().toUpperCase();
+    if(!code)return alert('请输入老师提供的邀请码');
+    try{
+      const {data:sessionData}=await supabaseClient.auth.getSession();
+      if(!sessionData?.session){
+        const {error:anonErr}=await supabaseClient.auth.signInAnonymously();
+        if(anonErr)throw anonErr;
+      }
+      const {data:redeemed,error:redeemErr}=await supabaseClient.rpc('yesyes_redeem_invite',{p_invite_code:code});
+      if(redeemErr)throw redeemErr;
+      const row=Array.isArray(redeemed)?redeemed[0]:redeemed;
+      if(!row||!row.student_id)throw new Error('邀请码无效或已被其他设备绑定');
+      const {data:w,error:wErr}=await supabaseClient.from('yesyes_workspaces')
+        .select('id,name,description').eq('id',row.workspace_id).single();
+      if(wErr)throw wErr;
+      db={teachers:[{
+        id:'teacher_'+row.workspace_id, authId:null, name:row.teacher_name||'我的老师',
+        email:'', account:'', password:'', org:w.description||'', workspace:w.name,
+        subtitle:'一起把日语打顺手！ 🌱', logo:'🌱',
+        levels:row.opened_levels||['N5'], active:true, workspaceId:row.workspace_id,
+        students:[{
+          id:row.student_id,name:row.student_name,level:row.current_level||'N5',
+          goal:'',daily:row.daily_goal||20,code:code,correct:0,words:0,
+          sound:row.sound_type||'tofu',volume:typeof row.volume==='number'?row.volume/100:.7,
+          mode:'word',user_id:(await supabaseClient.auth.getUser()).data?.user?.id||null,
+          opened_levels:row.opened_levels||['N5']
+        }]
+      }]};
+      currentProfile=null;
+      isGuest=false;
+      current={type:'student',teacherId:'teacher_'+row.workspace_id,studentId:row.student_id};
+      show();
+      return;
+    }catch(e){
+      try{await supabaseClient.auth.signOut()}catch(_){}
+      return alert('邀请码登录失败：'+(e.message||'请检查邀请码'));
+    }
   }
   const email=(el('account').value||'').trim();
   const password=el('password').value||'';
@@ -558,7 +613,7 @@ restoreSession();
 
 async function logout(){
   try{await supabaseClient.auth.signOut()}catch(e){}
-  current=null;currentProfile=null;db={teachers:[]};learnerState=null;submitLocked=false;imeComposing=false;lastCompositionEnd=0;
+  current=null;currentProfile=null;isGuest=false;db={teachers:[]};learnerState=null;submitLocked=false;imeComposing=false;lastCompositionEnd=0;
   el('appView').classList.add('hidden');el('loginView').classList.remove('hidden');
   el('adminView').innerHTML='';el('teacherView').innerHTML='';el('studentView').innerHTML='';
   el('rolePill').textContent='';el('topTitle').textContent='yesyes 日语学习空间';el('topSub').textContent='管理后台';el('topLogo').textContent='🌱';loginFields();
@@ -794,6 +849,7 @@ async function saveLearner(){
   s.level=learnerState.level;s.mode=learnerState.mode;s.sound=learnerState.sound;s.volume=learnerState.volume;
   s.words=Object.values(learnerState.learned).reduce((n,o)=>n+Object.keys(o||{}).length,0);
   s.correct=learnerState.typed?Math.round(learnerState.correct/learnerState.typed*100):0;
+  if(isGuest)return save();
   try{
     await supabaseClient.from('yesyes_students').update({
       current_level:s.level,
@@ -807,6 +863,7 @@ async function saveLearner(){
 }
 
 async function syncAnswerCloud(w,ok,input){
+  if(isGuest)return;
   const s=db.teachers.find(x=>x.id===current.teacherId)?.students.find(x=>x.id===current.studentId);
   if(!s||!w)return;
   try{
@@ -1104,6 +1161,9 @@ function renderLevelProgress2(){
     const total=learnerState.loaded[lv]&&learnerState.data[lv].length?learnerState.data[lv].length:counts[lv];
     const done=Object.keys(learnerState.learned[lv]||{}).length;
     const pct=total?Math.min(100,done/total*100):0;
+    if(isGuest && lv!=='N5'){
+      return `<div class="level-progress" style="opacity:.58"><b>${lv}</b><div class="level-track"><i style="width:0"></i></div><span>🔒 未开放</span></div>`;
+    }
     return `<div class="level-progress"><b>${lv}</b><div class="level-track"><i style="width:${pct}%"></i></div><span>${done.toLocaleString()} / ${total.toLocaleString()}</span></div>`;
   }).join('');
 } 
@@ -1142,11 +1202,19 @@ function loadLearnerStateOnce(s){
   $id('topLogo').textContent=db.teachers.find(x=>x.id===current.teacherId).logo;
   $id('topTitle').textContent=db.teachers.find(x=>x.id===current.teacherId).workspace;
   $id('topSub').textContent=db.teachers.find(x=>x.id===current.teacherId).subtitle;
-  $id('rolePill').textContent='学员端 · '+s.name;
+  $id('rolePill').textContent=isGuest?'🌱 自由体验 · N5':'学员端 · '+s.name;
+  if(isGuest){
+    const tabs=document.querySelector('.student-tabs');
+    if(tabs && !document.getElementById('guestNotice')){
+      const n=document.createElement('div'); n.id='guestNotice'; n.className='notice'; n.style.margin='0 0 12px';
+      n.textContent='当前为自由体验模式：仅开放 N5。登录老师邀请码后，可解锁老师开放的更多等级并同步云端学习记录。';
+      tabs.parentNode.insertBefore(n,tabs);
+    }
+  }
 }
 
 async function hydrateLearnerFromCloud(s){
-  if(!learnerState)return;
+  if(isGuest||!learnerState)return;
   try{
     const {data,error}=await supabaseClient.from('yesyes_learning_records')
       .select('level,word_key,word,reading,meaning,status,correct_count,wrong_count')
@@ -1232,6 +1300,7 @@ async function loadLearnerStateInner(s){
         <label>练习级别</label>
         <select id="studentLevel">${t.levels.map(l=>`<option ${learnerState.level===l?'selected':''}>${l}</option>`).join('')}</select>
       </div>
+      ${isGuest?'<div class="notice" style="margin-top:10px">🌱 自由体验仅开放 N5。N4～N1 需要老师邀请码解锁。</div>':''}
       <div class="setting-row">
         <label>每日学习量</label>
         <select id="studentDaily">${[10,20,30,50].map(n=>`<option value="${n}" ${getStudentDaily()===n?'selected':''}>${n} 词</option>`).join('')}</select>
@@ -1383,6 +1452,7 @@ async function renderStudent(){
   if(!s)return alert('没有找到学员资料');
   if(!learnerState||learnerState.__sid!==s.id){await loadLearnerStateInner(s)}else{loadLearnerStateOnce(s);bindStudentUI();nextQuestion2()}
 }
+/* ===== V22：邀请码匿名兑换 + N5 自由体验 ===== */
 </script>
 </body>
 </html>

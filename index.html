@@ -1260,61 +1260,303 @@ function submit2(){
     updateComboUI();
     
     const inp=$id('typingInput');
-  let compositionRecentlyEnded=false;
-  let lastSoundValue=inp.value;
-  let lastSoundAt=0;
-  let soundTimer=null;
+    inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');
+    inp.className='input bad';
+    $id('feedback').textContent=`再试一次 (${learnerState.wrong}/3)`;
+    
+    if(learnerState.wrong>=2){
+      $id('hintText').textContent=learnerState.mode==='word'?`读音提示：${w.kana}`:`句子读音：${w.kana}`;
+      $id('hint').classList.add('show');
+    }
+    
+    if(learnerState.wrong>=3){
+      $id('hintText').textContent=learnerState.mode==='word'?`正确答案：${w.kana} / ${w.kanji}`:`正确答案：${w.kana}`;
+      $id('continueBtn').className='btn-continue show';
+      recordMistake(w);
+      learnerState.history.unshift({text:learnerState.mode==='word'?w.kanji:w.jp,ok:false});
+      learnerState.history=learnerState.history.slice(0,50);
+      saveLearner();
+      renderStudentStatsOnly();
+    }
+  }
+}
 
+function updateStudentProgress(){
+  const total=learnerState.loaded[learnerState.level]?learnerState.data[learnerState.level].length:FALLBACK_COUNTS[learnerState.level];
+  const done=Object.keys(learnerState.learned[learnerState.level]||{}).length;
+  const pct=Math.min(100,done/total*100);
+  const p=$id('progressBar');if(p)p.style.width=pct+'%';
+  const pt=$id('progressText');if(pt)pt.textContent=`${learnerState.level} 累计已学 ${done.toLocaleString()} / ${total.toLocaleString()}`;
+}
+
+function renderLevelProgress2(){
+  const box=$id('levelProgressList');if(!box||!learnerState)return;
+  const levels=['N5','N4','N3','N2','N1'];
+  const counts={N5:710,N4:676,N3:2246,N2:3636,N1:2931};
+  box.innerHTML=levels.map(lv=>{
+    const total=learnerState.loaded[lv]&&learnerState.data[lv].length?learnerState.data[lv].length:counts[lv];
+    const done=Object.keys(learnerState.learned[lv]||{}).length;
+    const pct=total?Math.min(100,done/total*100):0;
+    if(isGuest && lv!=='N5'){
+      return `<div class="level-progress" style="opacity:.58"><b>${lv}</b><div class="level-track"><i style="width:0"></i></div><span>🔒 未开放</span></div>`;
+    }
+    return `<div class="level-progress"><b>${lv}</b><div class="level-track"><i style="width:${pct}%"></i></div><span>${done.toLocaleString()} / ${total.toLocaleString()}</span></div>`;
+  }).join('');
+} 
+
+function renderStudentStatsOnly(){
+  const t=db.teachers.find(x=>x.id===current.teacherId),s=t?.students.find(x=>x.id===current.studentId);
+  if(!s||!learnerState)return;
+  const words=Object.values(learnerState.learned).reduce((n,o)=>n+Object.keys(o||{}).length,0);
+  const acc=learnerState.typed?Math.round(learnerState.correct/learnerState.typed*100):0;
+  s.words=words;s.correct=acc;
+  
+  const sw=$id('studentWords'),sa=$id('studentAccuracy');
+  if(sw)sw.textContent=`${words.toLocaleString()} / 10,199`;
+  if(sa)sa.textContent=acc+'%';
+  
+  const mistakeCount=Object.values(learnerState.mistakes).reduce((acc,curr)=>acc+Object.keys(curr||{}).length,0);
+  const sm=$id('studentMistakes');if(sm)sm.textContent=`${mistakeCount} 词`;
+  
+  renderLevelProgress2();
+  updateStudentProgress();
+}
+
+function getStudentDaily(){const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);return s.daily||20}
+
+function renderStudentPractice(msg){
+  const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);
+  s.level=s.level&&t.levels.includes(s.level)?s.level:t.levels[0];
+  loadLearnerStateOnce(s);
+}
+
+function loadLearnerStateOnce(s){
+  if(!learnerState||learnerState.__sid!==s.id){loadLearnerStateInner(s)}
+  const allowed=tLevels();
+  if(!allowed.includes(learnerState.level))learnerState.level=allowed[0];
+  AudioEngine2.mode=learnerState.sound;AudioEngine2.volume=learnerState.volume;
+  $id('topLogo').textContent=db.teachers.find(x=>x.id===current.teacherId).logo;
+  $id('topTitle').textContent=db.teachers.find(x=>x.id===current.teacherId).workspace;
+  $id('topSub').textContent=db.teachers.find(x=>x.id===current.teacherId).subtitle;
+  $id('rolePill').textContent=isGuest?'🌱 自由体验 · N5':'学员端 · '+s.name;
+  if(isGuest){
+    const tabs=document.querySelector('.student-tabs');
+    if(tabs && !document.getElementById('guestNotice')){
+      const n=document.createElement('div'); n.id='guestNotice'; n.className='notice'; n.style.margin='0 0 12px';
+      n.textContent='当前为自由体验模式：仅开放 N5。登录老师邀请码后，可解锁老师开放的更多等级并同步云端学习记录。';
+      tabs.parentNode.insertBefore(n,tabs);
+    }
+  }
+}
+
+async function hydrateLearnerFromCloud(s){
+  if(isGuest||!learnerState)return;
+  try{
+    const {data,error}=await supabaseClient.from('yesyes_learning_records')
+      .select('level,word_key,word,reading,meaning,status,correct_count,wrong_count')
+      .eq('student_id',s.id);
+    if(error)throw error;
+    (data||[]).forEach(r=>{
+      if(r.status==='known'||r.status==='mastered'){
+        if(!learnerState.learned[r.level])learnerState.learned[r.level]={};
+        learnerState.learned[r.level][r.word_key]=Date.now();
+      }
+      if((r.wrong_count||0)>0){
+        if(!learnerState.mistakes[r.level])learnerState.mistakes[r.level]={};
+        learnerState.mistakes[r.level][r.word_key]=r.wrong_count;
+      }
+    });
+    const {data:typing,error:tErr}=await supabaseClient.from('yesyes_typing_records')
+      .select('is_correct')
+      .eq('student_id',s.id)
+      .order('created_at',{ascending:false})
+      .limit(1000);
+    if(!tErr&&typing){
+      learnerState.typed=typing.length;
+      learnerState.correct=typing.filter(x=>x.is_correct).length;
+    }
+    saveLearner();
+    renderStudentStatsOnly();
+  }catch(e){ console.warn('云端学习记录读取失败',e); }
+}
+
+async function loadLearnerStateInner(s){
+  loadLearnerState(s);learnerState.__sid=s.id;
+  await hydrateLearnerFromCloud(s);
+  const t=db.teachers.find(x=>x.id===current.teacherId);
+  
+  $id('studentView').innerHTML=`
+  <div class="practice-layout">
+    <div class="practice card">
+      <div class="combo-badge" id="comboBadge">🔥 2 Combo</div>
+      <div class="student-tabs">
+        <button id="wordTab2" class="tab active">单词打字</button>
+        <button id="sentenceTab2" class="tab">基础句子</button>
+      </div>
+      <span class="pill" id="modeLabel">${learnerState.level} · 今日目标 ${getStudentDaily()} 词</span>
+      <div class="target" id="target">准备中…</div>
+      <div class="meaning" id="meaning"></div>
+      <div class="submeaning" id="submeaning"></div>
+      
+      <input id="typingInput" class="input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="直接敲入假名或汉字回车...">
+      
+      <div class="progress"><i id="progressBar"></i></div>
+      <div id="progressText" class="progressText"></div>
+      <div class="feedback" id="feedback">输入平假名或汉字后按 Enter 判题。</div>
+      
+      <div id="hint" class="hint"><span id="hintText"></span></div>
+      
+      <div class="practice-actions">
+        <button class="mini" id="hintBtn">提示</button>
+        <button class="mini" id="skipBtn">跳过</button>
+        <button class="btn-continue" id="continueBtn" onclick="nextQuestion2()">记入错题 · 下一个</button>
+      </div>
+    </div>
+    
+    <div class="sidecard card">
+      <h4>${s.name} · 学习看板</h4>
+      <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;margin-bottom:8px;background:var(--ira-cream)">
+        <b id="studentWords">${s.words||0} / 10,199</b><span>累计已学 / N5—N1 全题库</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-cream)">
+          <b id="studentAccuracy" style="font-size:22px">${s.correct||0}%</b><span>正确率</span>
+        </div>
+        <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-pink-soft)">
+          <b id="studentMistakes" style="font-size:22px;color:var(--border-ink)">0 词</b><span>待复习错题</span>
+        </div>
+      </div>
+      
+      <div class="progress-detail">
+        <h5>📚 各级题库已学进度</h5>
+        <div id="levelProgressList"></div>
+      </div>
+      
+      <div class="setting-row">
+        <label>练习级别</label>
+        <select id="studentLevel">${t.levels.map(l=>`<option ${learnerState.level===l?'selected':''}>${l}</option>`).join('')}</select>
+      </div>
+      ${isGuest?'<div class="notice" style="margin-top:10px">🌱 自由体验仅开放 N5。N4～N1 需要老师邀请码解锁。</div>':''}
+      <div class="setting-row">
+        <label>每日学习量</label>
+        <select id="studentDaily">${[10,20,30,50].map(n=>`<option value="${n}" ${getStudentDaily()===n?'selected':''}>${n} 词</option>`).join('')}</select>
+      </div>
+      
+      <div class="soundbox">
+        <h5>🎧 解压打字音效</h5>
+        <div class="sound-options">
+          ${[['tofu','豆腐音'],['bubble','奶油泡泡'],['mechBlue','青轴机械'],['mechBrown','茶轴轻柔'],['mechThock','麻将木响'],['mute','静音']].map(([v,l])=>`<button class="sound-btn ${learnerState.sound===v?'on':''}" data-sound2="${v}">${l}</button>`).join('')}
+        </div>
+        <div class="volume-row">
+          <span>音量</span>
+          <input id="soundVolume" type="range" min="0" max="100" step="1" value="${Math.round(learnerState.volume*100)}" aria-label="音效音量">
+          <b id="volumeValue">${Math.round(learnerState.volume*100)}%</b>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  
+  bindStudentUI();
+  renderLevelProgress2();
+  renderStudentStatsOnly();
+  nextQuestion2();
+  loadCN2();
+  loadLevel2(learnerState.level);
+}
+
+function tLevels(){const t=db.teachers.find(x=>x.id===current.teacherId);return t.levels.length?t.levels:['N5']}
+
+function bindStudentUI(){
+  $id('studentLevel').onchange=async e=>{
+    learnerState.level=e.target.value;
+    learnerState.pool=[];
+    saveLearner();
+    await loadLevel2(learnerState.level);
+    buildPool2();
+    updateStudentProgress();
+  };
+  
+  $id('studentDaily').onchange=e=>{
+    const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);
+    s.daily=+e.target.value;
+    save();
+    $id('modeLabel').textContent=`${learnerState.level} · 今日已练 ${learnerState.todayDone}/${s.daily} 词`;
+  };
+  
+  $id('wordTab2').onclick=()=>{
+    learnerState.mode='word';saveLearner();
+    $id('wordTab2').classList.add('active');$id('sentenceTab2').classList.remove('active');
+    nextQuestion2();
+  };
+  
+  $id('sentenceTab2').onclick=()=>{
+    learnerState.mode='sentence';saveLearner();
+    $id('sentenceTab2').classList.add('active');$id('wordTab2').classList.remove('active');
+    nextQuestion2();
+  };
+  
+  $id('hintBtn').onclick=()=>{
+    const w=learnerState.current;if(!w)return;
+    $id('hintText').textContent=learnerState.mode==='word'?`正确答案：${w.kana} / ${w.kanji}`:`正确读音：${w.kana}`;
+    $id('hint').classList.add('show');
+    $id('feedback').textContent='已展示提示，不影响得分。';
+  };
+  
+  $id('skipBtn').onclick=()=>nextQuestion2();
+  
+  document.querySelectorAll('[data-sound2]').forEach(b=>b.onclick=()=>{
+    const m=b.dataset.sound2;
+    learnerState.sound=m;AudioEngine2.mode=m;saveLearner();
+    document.querySelectorAll('[data-sound2]').forEach(x=>x.classList.toggle('on',x.dataset.sound2===m));
+    if(m!=='mute')AudioEngine2.play('key');
+  });
+  
+  $id('soundVolume').oninput=e=>{
+    learnerState.volume=+e.target.value/100;AudioEngine2.volume=learnerState.volume;
+    $id('volumeValue').textContent=e.target.value+'%';saveLearner();
+    if(learnerState.volume>0&&learnerState.sound!=='mute')AudioEngine2.play('key');
+  };
+  
+  const inp=$id('typingInput');
+  let compositionRecentlyEnded=false;
   inp.addEventListener('focus',()=>AudioEngine2.unlock(),{passive:true});
   inp.addEventListener('pointerdown',()=>AudioEngine2.unlock(),{passive:true});
   inp.addEventListener('touchstart',()=>AudioEngine2.unlock(),{passive:true});
-
-  const playValueChangeSound=()=>{
-    if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
-    const value=inp.value;
-    if(value===lastSoundValue)return;
-    const now=Date.now();
-    // 一个“实际值变化”只响一次；防止 keydown/input/compositionend 连续触发造成双响。
-    if(now-lastSoundAt<90){
-      lastSoundValue=value;
-      return;
-    }
-    lastSoundValue=value;
-    lastSoundAt=now;
-    AudioEngine2.play('key');
-  };
-
-  inp.addEventListener('compositionstart',()=>{
-    imeComposing=true;
-    compositionRecentlyEnded=false;
-    if(soundTimer){clearTimeout(soundTimer);soundTimer=null;}
-  });
-
+  inp.addEventListener('compositionstart',()=>{imeComposing=true;compositionRecentlyEnded=false});
   inp.addEventListener('compositionend',()=>{
     imeComposing=false;
     compositionRecentlyEnded=true;
     clearTimeout(inp._imeTimer);
-    inp._imeTimer=setTimeout(()=>{compositionRecentlyEnded=false},120);
-    // 等浏览器完成最终 input 事件后再统一响一次。
-    if(soundTimer)clearTimeout(soundTimer);
-    soundTimer=setTimeout(()=>{
-      soundTimer=null;
-      playValueChangeSound();
-    },25);
+    inp._imeTimer=setTimeout(()=>{compositionRecentlyEnded=false},220);
   });
+  
+  let lastSoundValue=inp.value;
+  let lastSoundAt=0;
+  let pendingInsertSound=false;
+  const triggerTypingSound=()=>{
+    if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
+    const now=Date.now();
+    if(now-lastSoundAt<35)return;
+    lastSoundAt=now;
+    AudioEngine2.play('key');
+  };
+  const playInputSound=()=>{
+    if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
+    const now=Date.now();
+    if(inp.value!==lastSoundValue && now-lastSoundAt>35){
+      lastSoundValue=inp.value;
+      lastSoundAt=now;
+      AudioEngine2.play('key');
+    }
+    pendingInsertSound=false;
+  };
 
-  // 统一只用 input 事件判断“输入框实际内容发生变化”。
-  // 这样普通输入、删除、安卓/鸿蒙软键盘、iPhone、IME 都走同一条声音链路，避免重复播放。
-  inp.addEventListener('input',()=>{
-    if(imeComposing)return;
-    if(soundTimer)clearTimeout(soundTimer);
-    soundTimer=setTimeout(()=>{
-      soundTimer=null;
-      playValueChangeSound();
-    },0);
-  });
-
+  // 物理键盘：字符直接触发；IME 组合输入交给 beforeinput/input/compositionend。
   inp.addEventListener('keydown',e=>{
+    if(!imeComposing && !e.isComposing && e.key && e.key.length===1){
+      triggerTypingSound();
+    }
+    if(e.key==='Backspace'||e.key==='Delete') AudioEngine2.play('key');
     if(e.key==='Enter'){
       if(imeComposing || e.isComposing)return;
       if(compositionRecentlyEnded){
@@ -1325,8 +1567,55 @@ function submit2(){
       e.preventDefault();
       submit2();
     }
-    if(e.key==='Escape'){inp.value='';inp.className='input';lastSoundValue=''}
+    if(e.key==='Escape'){inp.value='';inp.className='input'}
   });
+
+  // 移动端/鸿蒙/安卓：beforeinput 是比 keydown 更可靠的输入入口。
+  inp.addEventListener('beforeinput',e=>{
+    const t=String(e.inputType||'');
+    if(t.startsWith('insert')){
+      pendingInsertSound=true;
+      setTimeout(()=>{
+        if(pendingInsertSound){
+          if(inp.value!==lastSoundValue){
+            lastSoundValue=inp.value;
+            triggerTypingSound();
+          }
+          pendingInsertSound=false;
+        }
+      },45);
+    }
+  });
+
+  inp.addEventListener('input',()=>{
+    if(!imeComposing) playInputSound();
+  });
+
+  inp.addEventListener('compositionend',()=>{
+    imeComposing=false;
+    pendingInsertSound=true;
+    setTimeout(()=>{
+      if(inp.value!==lastSoundValue){
+        lastSoundValue=inp.value;
+        triggerTypingSound();
+      }
+      pendingInsertSound=false;
+    },0);
+  });
+
+  // 最后一道保险：部分软键盘只更新 input.value，事件时序却异常。
+  const soundPoll=setInterval(()=>{
+    if(document.hidden || document.activeElement!==inp || imeComposing)return;
+    if(inp.value!==lastSoundValue){
+      lastSoundValue=inp.value;
+      triggerTypingSound();
+    }
+  },70);
+  inp._soundPoll=soundPoll;
+  inp.addEventListener('blur',()=>{
+    if(inp._soundPoll){clearInterval(inp._soundPoll);inp._soundPoll=null;}
+  },{once:true});
+
 }
 
 const AudioEngine2={

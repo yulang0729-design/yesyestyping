@@ -1519,44 +1519,51 @@ function bindStudentUI(){
   
   const inp=$id('typingInput');
   let compositionRecentlyEnded=false;
-  inp.addEventListener('focus',()=>AudioEngine2.unlock(),{passive:true});
-  inp.addEventListener('pointerdown',()=>AudioEngine2.unlock(),{passive:true});
-  inp.addEventListener('touchstart',()=>AudioEngine2.unlock(),{passive:true});
-  inp.addEventListener('compositionstart',()=>{imeComposing=true;compositionRecentlyEnded=false});
+  let lastSoundValue=inp.value;
+  let lastSoundAt=0;
+
+  const playInputSoundOnce=()=>{
+    if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
+    const now=Date.now();
+    if(now-lastSoundAt<55)return;
+    lastSoundAt=now;
+    AudioEngine2.play('key');
+  };
+
+  // 用户点击输入框时解锁 Web Audio；兼容桌面、iPhone、安卓、鸿蒙。
+  const unlockInputAudio=()=>AudioEngine2.unlock();
+  inp.addEventListener('focus',unlockInputAudio,{passive:true});
+  inp.addEventListener('pointerdown',unlockInputAudio,{passive:true});
+  inp.addEventListener('touchstart',unlockInputAudio,{passive:true});
+
+  inp.addEventListener('compositionstart',()=>{
+    imeComposing=true;
+    compositionRecentlyEnded=false;
+  });
+
   inp.addEventListener('compositionend',()=>{
     imeComposing=false;
     compositionRecentlyEnded=true;
     clearTimeout(inp._imeTimer);
     inp._imeTimer=setTimeout(()=>{compositionRecentlyEnded=false},220);
+    // compositionend 后通常会紧接 input；这里不直接播放，避免重复。
+    setTimeout(()=>syncActualInputSound(),0);
   });
-  
-  let lastSoundValue=inp.value;
-  let lastSoundAt=0;
-  let pendingInsertSound=false;
-  const triggerTypingSound=()=>{
-    if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
-    const now=Date.now();
-    if(now-lastSoundAt<35)return;
-    lastSoundAt=now;
-    AudioEngine2.play('key');
-  };
-  const playInputSound=()=>{
-    if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
-    const now=Date.now();
-    if(inp.value!==lastSoundValue && now-lastSoundAt>35){
-      lastSoundValue=inp.value;
-      lastSoundAt=now;
-      AudioEngine2.play('key');
-    }
-    pendingInsertSound=false;
-  };
 
-  // 物理键盘：字符直接触发；IME 组合输入交给 beforeinput/input/compositionend。
+  // 唯一的核心原则：只要输入框“实际内容”发生变化，就响一次。
+  // 不再让 keydown / beforeinput / compositionend 各自播放，避免双响。
+  function syncActualInputSound(){
+    if(inp.value===lastSoundValue)return false;
+    lastSoundValue=inp.value;
+    playInputSoundOnce();
+    return true;
+  }
+
+  inp.addEventListener('input',()=>{
+    syncActualInputSound();
+  });
+
   inp.addEventListener('keydown',e=>{
-    if(!imeComposing && !e.isComposing && e.key && e.key.length===1){
-      triggerTypingSound();
-    }
-    if(e.key==='Backspace'||e.key==='Delete') AudioEngine2.play('key');
     if(e.key==='Enter'){
       if(imeComposing || e.isComposing)return;
       if(compositionRecentlyEnded){
@@ -1566,51 +1573,22 @@ function bindStudentUI(){
       }
       e.preventDefault();
       submit2();
+      return;
     }
-    if(e.key==='Escape'){inp.value='';inp.className='input'}
-  });
-
-  // 移动端/鸿蒙/安卓：beforeinput 是比 keydown 更可靠的输入入口。
-  inp.addEventListener('beforeinput',e=>{
-    const t=String(e.inputType||'');
-    if(t.startsWith('insert')){
-      pendingInsertSound=true;
-      setTimeout(()=>{
-        if(pendingInsertSound){
-          if(inp.value!==lastSoundValue){
-            lastSoundValue=inp.value;
-            triggerTypingSound();
-          }
-          pendingInsertSound=false;
-        }
-      },45);
+    if(e.key==='Escape'){
+      inp.value='';
+      inp.className='input';
+      lastSoundValue='';
+      return;
     }
+    // 不在 keydown 播放字符/删除音；统一交给 input 事件。
   });
 
-  inp.addEventListener('input',()=>{
-    if(!imeComposing) playInputSound();
-  });
-
-  inp.addEventListener('compositionend',()=>{
-    imeComposing=false;
-    pendingInsertSound=true;
-    setTimeout(()=>{
-      if(inp.value!==lastSoundValue){
-        lastSoundValue=inp.value;
-        triggerTypingSound();
-      }
-      pendingInsertSound=false;
-    },0);
-  });
-
-  // 最后一道保险：部分软键盘只更新 input.value，事件时序却异常。
+  // 少数软键盘/WebView 的 input 事件时序异常时，用 value 变化兜底。
   const soundPoll=setInterval(()=>{
-    if(document.hidden || document.activeElement!==inp || imeComposing)return;
-    if(inp.value!==lastSoundValue){
-      lastSoundValue=inp.value;
-      triggerTypingSound();
-    }
-  },70);
+    if(document.hidden || document.activeElement!==inp)return;
+    syncActualInputSound();
+  },90);
   inp._soundPoll=soundPoll;
   inp.addEventListener('blur',()=>{
     if(inp._soundPoll){clearInterval(inp._soundPoll);inp._soundPoll=null;}

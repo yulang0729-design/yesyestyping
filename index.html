@@ -954,7 +954,7 @@ function loadLearnerState(s){
     mistakes:saved.mistakes||{},
     typed:saved.typed||0,correct:saved.correct||0,streak:saved.streak||0,wrong:0,
     dailyRecord:dailyRecord,todayDone:todayDone,
-    history:saved.history||[],current:null,pool:[],cnDict:null
+    history:saved.history||[],current:null,pool:[],cnDict:null,reviewMode:false,reviewPool:[]
   };
   s.level=learnerState.level;s.mode=learnerState.mode;s.sound=learnerState.sound;s.volume=learnerState.volume;
   save();
@@ -1093,6 +1093,23 @@ function nextQuestion2(){
   submitLocked=false;
   learnerState.wrong=0;
   const input=$id('typingInput');if(input){input.value='';input.className='input'}
+
+  if(learnerState.reviewMode){
+    const keys=Object.keys(learnerState.mistakes[learnerState.level]||{});
+    const pool=(learnerState.data[learnerState.level]||[]).filter(w=>keys.includes(keyFor2(w)));
+    learnerState.reviewPool=pool;
+    if(!pool.length){
+      learnerState.reviewMode=false;
+      learnerState.pool=[];
+      renderStudentStatsOnly();
+      alert('太棒啦！当前级别已经没有待复习错词了 🎉');
+      renderWord2(false);
+      return;
+    }
+    learnerState.current=pool[Math.floor(Math.random()*pool.length)];
+    renderWord2(true);
+    return;
+  }
   
   if(learnerState.mode==='sentence'){
     const p=SENTENCES.filter(x=>x.level===learnerState.level);
@@ -1130,7 +1147,7 @@ function resetInput2(){
 
 function renderWord2(isReview=false){
   const w=learnerState.current;if(!w)return;
-  $id('modeLabel').textContent=`${learnerState.level} · 今日已练 ${learnerState.todayDone}/${getStudentDaily()} 词${isReview?' · 🔄错题复习':''}`;
+  $id('modeLabel').textContent=learnerState.reviewMode?`${learnerState.level} · 🔄 错题复习`:`${learnerState.level} · 今日已练 ${learnerState.todayDone}/${getStudentDaily()} 词`;
   $id('target').textContent=w.kanji;
   $id('meaning').textContent=chineseMeaning2(w);
   $id('submeaning').textContent=w.example?`例：${w.example}`:'';
@@ -1361,7 +1378,7 @@ async function hydrateLearnerFromCloud(s){
         if(!learnerState.learned[r.level])learnerState.learned[r.level]={};
         learnerState.learned[r.level][r.word_key]=Date.now();
       }
-      if((r.wrong_count||0)>0){
+      if(r.status==='learning' && (r.wrong_count||0)>0){
         if(!learnerState.mistakes[r.level])learnerState.mistakes[r.level]={};
         learnerState.mistakes[r.level][r.word_key]=r.wrong_count;
       }
@@ -1392,6 +1409,7 @@ async function loadLearnerStateInner(s){
       <div class="student-tabs">
         <button id="wordTab2" class="tab active">单词打字</button>
         <button id="sentenceTab2" class="tab">基础句子</button>
+        <button id="reviewTab2" class="tab">🔄 错题复习</button>
       </div>
       <span class="pill" id="modeLabel">${learnerState.level} · 今日目标 ${getStudentDaily()} 词</span>
       <div class="target" id="target">准备中…</div>
@@ -1422,9 +1440,9 @@ async function loadLearnerStateInner(s){
         <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-cream)">
           <b id="studentAccuracy" style="font-size:22px">${s.correct||0}%</b><span>正确率</span>
         </div>
-        <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-pink-soft)">
-          <b id="studentMistakes" style="font-size:22px;color:var(--border-ink)">0 词</b><span>待复习错题</span>
-        </div>
+        <button id="mistakeReviewCard" class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-pink-soft);text-align:left;cursor:pointer;width:100%;">
+          <b id="studentMistakes" style="font-size:22px;color:var(--border-ink)">0 词</b><span>待复习错题 · 点击复习</span>
+        </button>
       </div>
       
       <div class="progress-detail">
@@ -1443,7 +1461,7 @@ async function loadLearnerStateInner(s){
       </div>
       
       <div class="soundbox">
-        <h5>🎧 解压打字音效</h5>
+        <h5>🎧 解压打字音效</h5><button id="unlockSoundBtn" class="mini" style="margin-bottom:8px">🔊 开启键盘音</button>
         <div class="sound-options">
           ${[['tofu','豆腐音'],['bubble','奶油泡泡'],['mechBlue','青轴机械'],['mechBrown','茶轴轻柔'],['mechThock','麻将木响'],['mute','静音']].map(([v,l])=>`<button class="sound-btn ${learnerState.sound===v?'on':''}" data-sound2="${v}">${l}</button>`).join('')}
         </div>
@@ -1466,6 +1484,29 @@ async function loadLearnerStateInner(s){
 
 function tLevels(){const t=db.teachers.find(x=>x.id===current.teacherId);return t.levels.length?t.levels:['N5']}
 
+function startMistakeReview2(){
+  if(!learnerState)return;
+  const keys=Object.keys(learnerState.mistakes[learnerState.level]||{});
+  const pool=(learnerState.data[learnerState.level]||[]).filter(w=>keys.includes(keyFor2(w)));
+  if(!pool.length){alert(`当前 ${learnerState.level} 没有待复习错词。`);return;}
+  learnerState.reviewMode=true;
+  learnerState.mode='word';
+  learnerState.pool=[];
+  saveLearner();
+  $id('wordTab2')?.classList.add('active');
+  $id('sentenceTab2')?.classList.remove('active');
+  $id('reviewTab2')?.classList.add('active');
+  nextQuestion2();
+}
+function exitMistakeReview2(){
+  if(!learnerState)return;
+  learnerState.reviewMode=false;
+  learnerState.reviewPool=[];
+  $id('reviewTab2')?.classList.remove('active');
+  $id('wordTab2')?.classList.add('active');
+  nextQuestion2();
+}
+
 function bindStudentUI(){
   $id('studentLevel').onchange=async e=>{
     learnerState.level=e.target.value;
@@ -1484,17 +1525,24 @@ function bindStudentUI(){
   };
   
   $id('wordTab2').onclick=()=>{
+    if(learnerState.reviewMode)exitMistakeReview2();
     learnerState.mode='word';saveLearner();
     $id('wordTab2').classList.add('active');$id('sentenceTab2').classList.remove('active');
     nextQuestion2();
   };
   
   $id('sentenceTab2').onclick=()=>{
+    if(learnerState.reviewMode){learnerState.reviewMode=false;$id('reviewTab2')?.classList.remove('active');}
     learnerState.mode='sentence';saveLearner();
     $id('sentenceTab2').classList.add('active');$id('wordTab2').classList.remove('active');
     nextQuestion2();
   };
   
+  $id('reviewTab2').onclick=()=>{
+    if(learnerState.reviewMode) exitMistakeReview2(); else startMistakeReview2();
+  };
+  $id('mistakeReviewCard').onclick=()=>startMistakeReview2();
+
   $id('hintBtn').onclick=()=>{
     const w=learnerState.current;if(!w)return;
     $id('hintText').textContent=learnerState.mode==='word'?`正确答案：${w.kana} / ${w.kanji}`:`正确读音：${w.kana}`;
@@ -1504,6 +1552,13 @@ function bindStudentUI(){
   
   $id('skipBtn').onclick=()=>nextQuestion2();
   
+  $id('unlockSoundBtn').onclick=()=>{
+    AudioEngine2.unlock();
+    const b=$id('unlockSoundBtn');
+    if(b){b.textContent='✓ 键盘音已开启';setTimeout(()=>{if(b)b.textContent='🔊 开启键盘音'},1400);}
+    if(learnerState.sound!=='mute')AudioEngine2.play('key');
+  };
+
   document.querySelectorAll('[data-sound2]').forEach(b=>b.onclick=()=>{
     const m=b.dataset.sound2;
     learnerState.sound=m;AudioEngine2.mode=m;saveLearner();

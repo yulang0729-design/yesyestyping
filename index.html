@@ -1531,20 +1531,24 @@ function playOnlineJapanese2(btn){
     audio.preload='auto';
     audio.src=urls[idx++];
     let settled=false;
-    const fail=()=>{if(settled)return;settled=true;tryNext()};
-    audio.onerror=fail;
-    audio.oncanplay=()=>{
+    const fail=()=>{if(settled)return;settled=true;clearTimeout(timer);tryNext()};
+    const startPlayback=()=>{
       if(settled)return;
       settled=true;
+      clearTimeout(timer);
       btn.textContent='🔊 播放中…';
       const pr=audio.play();
-      if(pr&&pr.catch)pr.catch(fail);
+      if(pr&&pr.catch)pr.catch(()=>{settled=false;fail()});
     };
+    audio.onerror=fail;
+    audio.onloadeddata=startPlayback;
+    audio.oncanplay=startPlayback;
+    audio.oncanplaythrough=startPlayback;
     audio.onended=()=>{
+      clearTimeout(timer);
       btn.classList.remove('playing');btn.disabled=false;btn.textContent=oldText;
     };
-    const timer=setTimeout(()=>{if(!settled)fail()},4500);
-    audio.onloadeddata=()=>{clearTimeout(timer)};
+    const timer=setTimeout(()=>{if(!settled)fail()},6500);
     audio.load();
   };
   tryNext();

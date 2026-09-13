@@ -275,6 +275,7 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
 }
 .meaning { font-size: 18px; color: var(--muted); min-height: 26px; font-weight: 700; }
 .submeaning { font-size: 13px; color: #a89a8c; min-height: 20px; margin-top: 6px; font-weight: 600; }
+.ai-pronounce-btn{margin:12px auto 4px;display:inline-flex;align-items:center;gap:6px;border:3px solid var(--border-ink);border-radius:18px;background:#fffdf8;color:var(--text);padding:8px 15px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 var(--border-ink);transition:.12s}.ai-pronounce-btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--border-ink)}.ai-pronounce-btn.playing{background:#fff1b8}.ai-pronounce-btn:disabled{opacity:.72;cursor:wait}.pronounce-note{font-size:12px;color:var(--muted);margin-top:2px}
 
 /* 饱满插画风输入框 */
 .practice input {
@@ -399,6 +400,25 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
 .shake { animation: shake .25s ease; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
+
+/* === 词库管理 === */
+.vocab-toolbar{display:grid;grid-template-columns:1fr 180px auto auto;gap:10px;align-items:end;margin-bottom:14px}
+.vocab-toolbar .field{margin:0}
+.vocab-list{overflow:auto;border:2px solid var(--border-ink);border-radius:16px;background:var(--ira-cream)}
+.vocab-list table{min-width:760px}
+.vocab-status{font-size:11px;color:var(--muted);font-weight:700}
+.vocab-preview{max-height:260px;overflow:auto;border:2px dashed #d8c9b8;border-radius:12px;padding:8px;margin-top:10px}
+.bulk-selectbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border:2px dashed #d8c9b8;border-radius:14px;background:#fffaf2}.bulk-selectbar .count{font-size:12px;font-weight:800;color:var(--border-ink);margin-right:auto}.bulk-check{width:18px;height:18px;accent-color:#6d8b45;cursor:pointer}.bulk-edit-list{display:grid;gap:10px;max-height:58vh;overflow:auto;padding-right:4px}.bulk-edit-row{border:2px solid #dfd4c5;border-radius:14px;padding:12px;background:#fffaf2}.bulk-edit-title{font-weight:900;color:var(--border-ink);margin-bottom:8px}.bulk-edit-grid{display:grid;grid-template-columns:90px 1fr 1fr;gap:8px}.bulk-edit-grid input,.bulk-edit-grid textarea,.bulk-edit-grid select{width:100%}.bulk-edit-grid .wide2{grid-column:span 2}@media(max-width:700px){.bulk-edit-grid{grid-template-columns:1fr}.bulk-edit-grid .wide2{grid-column:auto}}
+.sentence-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sentence-admin-row{padding:14px 0;border-bottom:2px dashed #dfd4c5}
+.sentence-admin-row:last-child{border-bottom:0}
+.sentence-jp{font-size:18px;font-weight:900;color:var(--border-ink);line-height:1.6}
+.sentence-kana{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6}
+.sentence-cn{font-size:13px;margin-top:5px}
+@media(max-width:850px){.sentence-admin-grid{grid-template-columns:1fr}}
+
+@media(max-width:850px){.vocab-toolbar{grid-template-columns:1fr 1fr}.vocab-toolbar .wide{grid-column:1/-1}}
+
 @media(max-width:850px){
   .grid4 { grid-template-columns: 1fr 1fr; }
   .teacher-layout, .practice-layout { grid-template-columns: 1fr; }
@@ -408,6 +428,12 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
   .app { padding: 16px; }
   .target { font-size: 46px; }
 }
+.daily-goal-status{margin:8px 0 0;font-size:15px;color:var(--muted);min-height:22px}.daily-goal-status.done{color:#4f7d2a;font-weight:700}
+.goal-celebrate{position:fixed;inset:0;background:rgba(84,67,58,.62);display:grid;place-items:center;padding:24px;z-index:50;backdrop-filter:blur(5px)}
+.goal-celebrate.hidden{display:none!important}
+.goal-celebrate-box{width:min(620px,92vw);padding:42px 34px 34px;text-align:center;background:var(--ira-cream);border:3px solid var(--border-ink);border-radius:28px;box-shadow:10px 12px 0 rgba(84,67,58,.22);animation:goalPop .28s ease-out}
+.goal-emoji{font-size:58px;line-height:1;margin-bottom:12px}.goal-celebrate-box h2{font-size:34px;color:var(--border-ink);margin:0 0 10px;font-weight:900}.goal-jp{font-size:24px;font-weight:900;color:#4f7d2a;margin-bottom:18px}.goal-celebrate-box p{font-size:16px;color:var(--muted);margin:0 0 26px}.goal-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.goal-actions button{min-width:150px}.goal-actions .stop{background:#fff;border-color:var(--border-ink)}
+@keyframes goalPop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
 </style>
 </head>
 <body>
@@ -418,7 +444,7 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
     <div class="field"><label>角色</label><select id="role"><option value="admin">总控管理员</option><option value="teacher">教师</option><option value="student">学员</option></select></div>
     <div id="loginFields"></div><button class="btn full" onclick="login()">进入空间</button>
     <button class="btn soft full" style="margin-top:10px" onclick="startGuestExperience()">🌱 直接体验 N5（无需登录）</button>
-    <div class="demo"><b>云端登录：</b><br>总控：yesyes@yulang.com + 你的 Supabase 密码<br>教师：teacher@test.com + 该教师 Supabase 密码<br>学员：输入老师邀请码即可进入学习空间。<br>自由体验：无需登录，默认开放 N5 词库。</div>
+    <div class="demo"><b>云端登录：</b><br>总控：使用管理员账号登录<br>教师：使用教师账号登录<br>学员：输入老师邀请码即可进入学习空间。<br>自由体验：无需登录，默认开放 N5 词库。</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -427,7 +453,20 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
   </div>
 </div>
 <div id="modal" class="modal hidden"><div class="modalbox card" id="modalBox"></div></div>
+<div id="goalCelebrate" class="goal-celebrate hidden">
+  <div class="goal-celebrate-box">
+    <div class="goal-emoji">🎉</div>
+    <h2>今日学习目标已达成！</h2>
+    <div class="goal-jp">よくできました！</div>
+    <p id="goalCelebrateText">今天的学习目标已经完成啦。</p>
+    <div class="goal-actions">
+      <button class="btn" onclick="continueAfterGoal()">继续学习</button>
+      <button class="mini stop" onclick="stopAfterGoal()">今天就学到这</button>
+    </div>
+  </div>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://qtjqqxbyussppagddket.supabase.co";
@@ -670,18 +709,272 @@ function adminNav(tab){renderAdmin(tab)}
 
 function renderAdmin(tab='overview'){
   el('topLogo').textContent='🛠️';el('topTitle').textContent='yesyes ADMIN';el('topSub').textContent='总控管理后台';el('rolePill').textContent='总控管理员';
-  const tabs=[['overview','📊 总览'],['teachers','👩‍🏫 教师管理'],['vocab','📚 词库管理'],['data','📈 学习数据'],['settings','⚙️ 系统设置']];
+  const tabs=[['overview','📊 总览'],['teachers','👩‍🏫 教师管理'],['vocab','📚 词库管理'],['sentences','📝 句库管理'],['data','📈 学习数据'],['settings','⚙️ 系统设置']];
   let body='';
   const allStudents=db.teachers.flatMap(t=>t.students);
   const activeTeachers=db.teachers.filter(t=>t.active!==false);
   const activeStudents=allStudents.filter(s=>s.active!==false);
   if(tab==='overview') body=`<div class="grid4"><div class="stat card"><b>${activeTeachers.length}</b><span>正常教师</span></div><div class="stat card"><b>${activeStudents.length}</b><span>正常学员</span></div><div class="stat card"><b>10,199</b><span>N5—N1词汇</span></div><div class="stat card"><b>云端数据库</b><span>Supabase</span></div></div><div class="section card"><div class="section-head"><div><h3>平台概览</h3><p>总控管理教师状态、工作台资料与学员使用权限。</p></div><button class="btn" onclick="adminNav('teachers')">管理教师</button></div><div class="notice">停用教师会同时停用该教师工作台下的全部学员，但不会删除任何学习记录；恢复教师即可恢复使用。</div></div>`;
   if(tab==='teachers') body=`<div class="section card"><div class="section-head"><div><h3>教师管理</h3><p>教师资料、工作台信息与使用状态统一由总控管理。</p></div><button class="btn" onclick="openTeacherModal()">＋ 添加教师</button></div><div class="notice" style="margin-bottom:14px">新增教师时，请先在 Supabase → Authentication → Users 创建登录账号，再在这里绑定 User ID。教师密码不会保存在本网页。</div><table class="table"><thead><tr><th>教师</th><th>状态</th><th>工作台</th><th>可用等级</th><th>学员</th><th>操作</th></tr></thead><tbody>${db.teachers.map(t=>`<tr><td><b>${t.name}</b><br><span style="font-size:11px;color:var(--muted)">${t.id}</span></td><td>${t.active!==false?'<span class="tag">🟢 正常</span>':'<span class="tag" style="opacity:.65">🔴 已停用</span>'}</td><td>${t.logo} ${t.workspace}<br><span style="font-size:11px;color:var(--muted)">${t.subtitle}</span></td><td>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</td><td>${t.students.filter(s=>s.active!==false).length} / ${t.students.length} 人</td><td><div class="actions"><button class="mini" onclick="openAdminTeacherStudents('${t.id}')">查看学员</button><button class="mini" onclick="openTeacherModal('${t.id}')">编辑</button><button class="mini" onclick="teacherPreview('${t.id}')">预览</button><button class="mini" onclick="toggleTeacher('${t.id}')">${t.active!==false?'停用教师':'恢复教师'}</button></div></td></tr>`).join('')}</tbody></table></div>`;
-  if(tab==='vocab') body=`<div class="section card"><div class="section-head"><div><h3>词库管理</h3><p>全平台共享 N5—N1 词库。</p></div></div><div class="grid4">${[['N5','710'],['N4','676'],['N3','2,246'],['N2','3,636']].map(x=>`<div class="stat card"><b>${x[1]}</b><span>${x[0]} 词汇</span></div>`).join('')}<div class="stat card"><b>2,931</b><span>N1 词汇</span></div></div></div>`;
+  if(tab==='vocab') body=`<div id="adminVocabRoot"></div>`;
+  if(tab==='sentences') body=`<div id="adminSentenceRoot"></div>`;
   if(tab==='data') {const students=db.teachers.flatMap(t=>t.students.map(s=>({...s,teacher:t.name,teacherActive:t.active!==false})));body=`<div class="section card"><div class="section-head"><div><h3>学习数据</h3><p>学生基础资料与学习统计来自云端；停用账号仍保留历史数据。</p></div><button class="btn" onclick="adminDataTab()">↻ 刷新数据</button></div><table class="table"><thead><tr><th>教师</th><th>学员</th><th>状态</th><th>当前等级</th><th>每日目标</th><th>已学词汇</th><th>正确率</th></tr></thead><tbody>${students.map(s=>`<tr><td>${s.teacher}</td><td><b>${s.name}</b></td><td>${s.active!==false&&s.teacherActive?'<span class="tag">正常</span>':'<span class="tag">已停用</span>'}</td><td><span class="tag">${s.level}</span></td><td>${s.daily} 词</td><td>${s.words||0}</td><td>${s.correct||0}%</td></tr>`).join('')}</tbody></table></div>`}
   if(tab==='settings') body=`<div class="section card"><div class="section-head"><div><h3>系统设置</h3><p>当前云端环境。</p></div></div><div class="setting-row"><label>产品名称</label><span>YES！解压日语</span></div><div class="setting-row"><label>学习模式</label><span>单词打字 / 基础句子</span></div><div class="setting-row"><label>数据存储</label><span class="tag">Supabase 云端</span></div></div>`;
   el('adminView').innerHTML=`<div class="nav">${tabs.map(x=>`<button class="${tab===x[0]?'active':''}" onclick="adminNav('${x[0]}')">${x[1]}</button>`).join('')}</div>${body}`;
+  if(tab==='vocab') adminVocabReload();
+  if(tab==='sentences') adminSentenceReload();
 }
+
+
+
+/* ===== 管理员词库中心 ===== */
+let adminVocabCache={rows:[],filtered:[],page:1,level:'ALL',search:'',selected:new Set()};
+const ADMIN_VOCAB_LEVELS=['N5','N4','N3','N2','N1'];
+
+function escapeVocabHTML(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+function customVocabRow(r){return {id:r.id,level:r.level,kanji:r.word||'',kana:r.reading||'',meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',source:r.source||'自定义',custom:true,active:r.is_active!==false,hidden:r.is_base_hidden===true}}
+
+async function loadAdminVocab(){
+  const rows=[];
+  let adminCnDict=null;
+  try{
+    const rawCN=await fetchJSONCached(CN_DICT_URL,'yy_cn_dict');
+    adminCnDict=rawCN;
+  }catch(e){console.warn('管理员词库中文释义词典读取失败',e)}
+  function adminChineseMeaning(x){
+    if(x.meaning&&/[\u3400-\u9fff]/.test(x.meaning))return cleanMeaning2(x.meaning);
+    const d=adminCnDict;
+    if(d){
+      for(const c of [x.kanji,x.kana]){
+        if(d[c]&&/[\u3400-\u9fff]/.test(d[c]))return cleanMeaning2(d[c]);
+      }
+    }
+    return x.meaning||'';
+  }
+  for(const lv of ADMIN_VOCAB_LEVELS){
+    const raw=await fetchJSONCached(VOCAB_URLS[lv],`admin_vocab_cache_${lv}`);
+    (raw.words||[]).map(normalizeEntry2).filter(w=>w.kanji&&w.kana).forEach(w=>rows.push({id:null,level:lv,kanji:w.kanji,kana:w.kana,meaning:w.meaning||'',example:w.example||'',exampleCN:w.exampleCN||'',source:'JLPT 原始',custom:false,active:true,hidden:false}));
+  }
+  const {data,error}=await supabaseClient.from('yesyes_vocab_custom').select('*').order('created_at',{ascending:true});
+  if(error)throw error;
+  const customs=(data||[]).map(customVocabRow);
+  const hidden=new Set(customs.filter(x=>x.hidden).map(x=>`${x.level}|${x.kanji}|${x.kana}`));
+  const map=new Map();
+  rows.forEach(x=>{const k=`${x.level}|${x.kanji}|${x.kana}`;if(!hidden.has(k))map.set(k,x)});
+  customs.filter(x=>x.active&&!x.hidden).forEach(x=>map.set(`${x.level}|${x.kanji}|${x.kana}`,x));
+  adminVocabCache.rows=[...map.values()].map(x=>({...x,meaning:adminChineseMeaning(x)}));
+}
+function filterAdminVocab(){
+  const q=String(adminVocabCache.search||'').trim().toLowerCase();
+  adminVocabCache.filtered=adminVocabCache.rows.filter(x=>(adminVocabCache.level==='ALL'||x.level===adminVocabCache.level)&&(!q||[x.kanji,x.kana,x.meaning,x.example].some(v=>String(v||'').toLowerCase().includes(q))));
+  const pages=Math.max(1,Math.ceil(adminVocabCache.filtered.length/80));
+  adminVocabCache.page=Math.min(Math.max(1,adminVocabCache.page),pages);
+}
+function vocabRowKey(x){return x.custom?`c:${x.id}`:`b:${x.level}|${x.kanji}|${x.kana}`}
+function toggleVocabSelect(key,checked){checked?adminVocabCache.selected.add(key):adminVocabCache.selected.delete(key);renderAdminVocab()}
+function toggleVocabPageSelect(checked){const per=80,start=(adminVocabCache.page-1)*per,items=adminVocabCache.filtered.slice(start,start+per);items.forEach(x=>checked?adminVocabCache.selected.add(vocabRowKey(x)):adminVocabCache.selected.delete(vocabRowKey(x)));renderAdminVocab()}
+function clearVocabSelect(){adminVocabCache.selected.clear();renderAdminVocab()}
+function renderAdminVocab(){
+  const root=$id('adminVocabRoot');if(!root)return;
+  filterAdminVocab();
+  const per=80,total=adminVocabCache.filtered.length,pages=Math.max(1,Math.ceil(total/per));
+  const start=(adminVocabCache.page-1)*per,items=adminVocabCache.filtered.slice(start,start+per);
+  const allChecked=items.length>0&&items.every(x=>adminVocabCache.selected.has(vocabRowKey(x)));
+  const cards=ADMIN_VOCAB_LEVELS.map(lv=>`<div class="stat card"><b>${adminVocabCache.rows.filter(x=>x.level===lv).length.toLocaleString()}</b><span>${lv} 当前词汇</span></div>`).join('');
+  root.innerHTML=`<div class="section card">
+    <div class="section-head"><div><h3>📚 词库管理</h3><p>这里可以查看 N5—N1 全部词汇。新增词汇会保存到 Supabase 云端，并加入学员练习。</p></div><button class="btn" onclick="openVocabImportModal()">＋ 新增词库 / 单词</button></div>
+    <div class="grid4" style="margin-bottom:16px">${cards}</div>
+    <div class="vocab-toolbar">
+      <div class="field wide"><label>搜索单词 / 读音 / 中文</label><input id="vocabSearch" value="${escapeVocabHTML(adminVocabCache.search)}" placeholder="例如：賑やか / にぎやか / 热闹"></div>
+      <div class="field"><label>等级</label><select id="vocabLevel"><option value="ALL">全部等级</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}" ${adminVocabCache.level===l?'selected':''}>${l}</option>`).join('')}</select></div>
+      <button class="btn soft" onclick="adminVocabReload()">↻ 刷新词库</button><button class="btn soft" onclick="openVocabImportModal()">＋ 新增</button>
+    </div>
+    <div class="bulk-selectbar"><input class="bulk-check" type="checkbox" ${allChecked?'checked':''} onchange="toggleVocabPageSelect(this.checked)"><span class="count">已选择 ${adminVocabCache.selected.size} 词</span><button class="mini" onclick="openBatchEditVocab()" ${adminVocabCache.selected.size?'':'disabled'}>✎ 批量编辑</button><button class="mini" onclick="batchDeleteVocab()" ${adminVocabCache.selected.size?'':'disabled'}>🗑 批量删除</button><button class="mini" onclick="clearVocabSelect()" ${adminVocabCache.selected.size?'':'disabled'}>清空选择</button><span class="vocab-status">勾选后可一次处理多条；原始 JLPT 词会以“覆盖/隐藏”方式处理。</span></div>
+    <div class="vocab-status">共 ${total.toLocaleString()} 词 · 显示 ${total?start+1:0}-${Math.min(start+items.length,total)}</div>
+    <div class="vocab-list" style="margin-top:10px"><table class="table"><thead><tr><th>选择</th><th>等级</th><th>日文</th><th>读音</th><th>中文</th><th>来源</th><th>操作</th></tr></thead><tbody>
+    ${items.map(x=>{const k=vocabRowKey(x);return `<tr><td><input class="bulk-check" type="checkbox" ${adminVocabCache.selected.has(k)?'checked':''} onchange="toggleVocabSelect('${escapeVocabHTML(k)}',this.checked)"></td><td><span class="tag">${x.level}</span></td><td><b>${escapeVocabHTML(x.kanji)}</b></td><td>${escapeVocabHTML(x.kana)}</td><td>${escapeVocabHTML(x.meaning||'—')}</td><td>${x.custom?'<span class="tag">自定义</span>':'<span class="tag">JLPT 原始</span>'}</td><td><div class="actions">${x.custom?`<button class="mini" onclick="openEditVocab('${x.id}')">编辑</button><button class="mini" onclick="deleteCustomVocab('${x.id}')">🗑 删除</button>`:`<button class="mini" onclick="openEditBaseVocabEncoded('${encodeURIComponent(x.level)}','${encodeURIComponent(x.kanji)}','${encodeURIComponent(x.kana)}','${encodeURIComponent(x.meaning||'')}','${encodeURIComponent(x.example||'')}','${encodeURIComponent(x.exampleCN||'')}')">编辑</button><button class="mini" onclick="hideBaseVocabEncoded('${encodeURIComponent(x.level)}','${encodeURIComponent(x.kanji)}','${encodeURIComponent(x.kana)}')">隐藏</button>`}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">没有找到词汇。</td></tr>'}
+    </tbody></table></div>
+    <div class="actions" style="margin-top:12px;justify-content:center"><button class="mini" onclick="adminVocabPage(-1)" ${adminVocabCache.page<=1?'disabled':''}>← 上一页</button><span class="tag">第 ${adminVocabCache.page} / ${pages} 页</span><button class="mini" onclick="adminVocabPage(1)" ${adminVocabCache.page>=pages?'disabled':''}>下一页 →</button></div>
+  </div>`;
+  $id('vocabSearch').oninput=e=>{adminVocabCache.search=e.target.value;adminVocabCache.page=1;renderAdminVocab()};
+  $id('vocabLevel').onchange=e=>{adminVocabCache.level=e.target.value;adminVocabCache.page=1;renderAdminVocab()};
+}
+
+function adminVocabPage(d){adminVocabCache.page+=d;renderAdminVocab()}
+async function adminVocabReload(){
+  const root=$id('adminVocabRoot');if(root)root.innerHTML='<div class="section card"><div class="empty">正在读取 N5—N1 全部词库…</div></div>';
+  try{await loadAdminVocab();renderAdminVocab()}catch(e){if(root)root.innerHTML=`<div class="section card"><div class="notice">词库读取失败：${escapeVocabHTML(e.message||e)}<br>请确认已经在 Supabase 创建 <b>yesyes_vocab_custom</b> 表。</div></div>`}
+}
+
+async function hideBaseVocab(level,word,reading){
+  if(!confirm(`确定隐藏 ${word}（${reading}）吗？\n不会修改 CDN 原始词库，只会让它从本工作台的练习中隐藏。`))return;
+  const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert({level,word,reading,meaning:'',source:'管理员隐藏',is_active:false,is_base_hidden:true},{onConflict:'level,word,reading'});
+  if(error)return alert('隐藏失败：'+error.message);
+  await adminVocabReload();
+}
+async function deleteCustomVocab(id){
+  if(!confirm('确定删除这个自定义词吗？删除后不会再出现在学员练习中。'))return;
+  const {error}=await supabaseClient.from('yesyes_vocab_custom').update({is_active:false}).eq('id',id);
+  if(error)return alert('删除失败：'+error.message);
+  await adminVocabReload();
+}
+
+function selectedVocabRows(){const keys=adminVocabCache.selected;return adminVocabCache.rows.filter(x=>keys.has(vocabRowKey(x)))}
+function openBatchEditVocab(){
+  const rows=selectedVocabRows();if(!rows.length)return alert('请先选择要编辑的词汇。');if(rows.length>30)return alert('一次最多批量编辑 30 条，请分批选择。');
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 批量编辑 ${rows.length} 个词</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">可以一次修改多条。原始 JLPT 词不能直接改 CDN；保存后会建立云端覆盖版本。原始词的等级、日文和读音保持不变。</div><div class="bulk-edit-list">${rows.map((x,i)=>`<div class="bulk-edit-row"><div class="bulk-edit-title">${i+1}. ${escapeVocabHTML(x.kanji)} <span class="tag">${x.level}</span></div><div class="bulk-edit-grid"><div><label>等级</label><select id="bv_level_${i}" ${x.custom?'':'disabled'}>${ADMIN_VOCAB_LEVELS.map(l=>`<option ${x.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div><label>日文单词</label><input id="bv_word_${i}" value="${escapeVocabHTML(x.kanji)}" ${x.custom?'':'disabled'}></div><div><label>读音</label><input id="bv_reading_${i}" value="${escapeVocabHTML(x.kana)}" ${x.custom?'':'disabled'}></div><div class="wide2"><label>中文意思</label><input id="bv_meaning_${i}" value="${escapeVocabHTML(x.meaning||'')}"></div><div class="wide2"><label>例句（可选）</label><input id="bv_example_${i}" value="${escapeVocabHTML(x.example||'')}"></div><div class="wide2"><label>例句中文（可选）</label><input id="bv_example_cn_${i}" value="${escapeVocabHTML(x.exampleCN||'')}"></div></div></div>`).join('')}</div><button class="btn full" onclick="saveBatchEditVocab()">保存全部修改</button>`;
+}
+async function saveBatchEditVocab(){
+  const rows=selectedVocabRows();if(!rows.length)return closeModal();
+  try{for(let i=0;i<rows.length;i++){const x=rows[i];const level=$id(`bv_level_${i}`).value,word=$id(`bv_word_${i}`).value.trim(),reading=$id(`bv_reading_${i}`).value.trim();if(!word||!reading)throw new Error(`第 ${i+1} 条的日文单词和读音不能为空`);const payload={level,word,reading,meaning:$id(`bv_meaning_${i}`).value.trim(),example:$id(`bv_example_${i}`).value.trim(),example_cn:$id(`bv_example_cn_${i}`).value.trim(),source:x.custom?'管理员批量修改':'管理员覆盖原始词',is_active:true,is_base_hidden:false};const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert(payload,{onConflict:'level,word,reading'});if(error)throw error;}adminVocabCache.selected.clear();alert(`已保存 ${rows.length} 条词汇。`);closeModal();await adminVocabReload()}catch(e){alert('批量保存失败：'+(e.message||e))}
+}
+async function batchDeleteVocab(){
+  const rows=selectedVocabRows();if(!rows.length)return alert('请先选择要删除的词汇。');if(!confirm(`确定删除/隐藏选中的 ${rows.length} 个词吗？\n自定义词会停用；原始 JLPT 词会被隐藏，不会修改 CDN 原始数据。`))return;
+  try{const customIds=rows.filter(x=>x.custom&&x.id).map(x=>x.id);if(customIds.length){const {error}=await supabaseClient.from('yesyes_vocab_custom').update({is_active:false}).in('id',customIds);if(error)throw error}for(const x of rows.filter(x=>!x.custom)){const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert({level:x.level,word:x.kanji,reading:x.kana,meaning:'',source:'管理员隐藏',is_active:false,is_base_hidden:true},{onConflict:'level,word,reading'});if(error)throw error}adminVocabCache.selected.clear();alert(`已处理 ${rows.length} 个词。`);await adminVocabReload()}catch(e){alert('批量删除失败：'+(e.message||e))}
+}
+
+function openEditVocab(id){
+  const x=adminVocabCache.rows.find(r=>r.id===id); if(!x)return;
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 编辑单词</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">修改后会同步到云端词库。学员端下次读取词库时会使用新的释义。</div><div class="field"><label>JLPT 等级</label><select id="ev_level" disabled>${ADMIN_VOCAB_LEVELS.map(l=>`<option ${x.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label>日文单词</label><input id="ev_word" value="${escapeVocabHTML(x.kanji)}"></div><div class="field"><label>读音</label><input id="ev_reading" value="${escapeVocabHTML(x.kana)}"></div><div class="field"><label>中文意思</label><input id="ev_meaning" value="${escapeVocabHTML(x.meaning)}"></div><div class="field"><label>例句（可选）</label><input id="ev_example" value="${escapeVocabHTML(x.example)}"></div><div class="field"><label>例句中文（可选）</label><input id="ev_example_cn" value="${escapeVocabHTML(x.exampleCN)}"></div><button class="btn full" onclick="saveEditVocab('${id}')">保存修改</button>`;
+}
+async function saveEditVocab(id){
+  const word=$id('ev_word').value.trim(),reading=$id('ev_reading').value.trim(); if(!word||!reading)return alert('日文单词和读音不能为空');
+  const {error}=await supabaseClient.from('yesyes_vocab_custom').update({word,reading,meaning:$id('ev_meaning').value.trim(),example:$id('ev_example').value.trim(),example_cn:$id('ev_example_cn').value.trim()}).eq('id',id);
+  if(error)return alert('保存失败：'+error.message);
+  closeModal(); await adminVocabReload();
+}
+function openEditBaseVocabEncoded(level,word,reading,meaning,example,exampleCN){
+  openEditBaseVocab(decodeURIComponent(level),decodeURIComponent(word),decodeURIComponent(reading),decodeURIComponent(meaning),decodeURIComponent(example),decodeURIComponent(exampleCN));
+}
+function hideBaseVocabEncoded(level,word,reading){
+  hideBaseVocab(decodeURIComponent(level),decodeURIComponent(word),decodeURIComponent(reading));
+}
+function openEditBaseVocab(level,word,reading,meaning,example,exampleCN){
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 编辑原始词</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">原始 JLPT 词库来自 CDN，不能直接修改。这里会为这个词建立一个云端覆盖版本，不会破坏原始词库。</div><div class="field"><label>JLPT 等级</label><input id="eb_level" value="${escapeVocabHTML(level)}" disabled></div><div class="field"><label>日文单词</label><input id="eb_word" value="${escapeVocabHTML(word)}" disabled></div><div class="field"><label>读音</label><input id="eb_reading" value="${escapeVocabHTML(reading)}" disabled></div><div class="field"><label>中文意思</label><input id="eb_meaning" value="${escapeVocabHTML(meaning)}"></div><div class="field"><label>例句（可选）</label><input id="eb_example" value="${escapeVocabHTML(example)}"></div><div class="field"><label>例句中文（可选）</label><input id="eb_example_cn" value="${escapeVocabHTML(exampleCN)}"></div><button class="btn full" onclick="saveEditBaseVocab()">保存修改</button>`;
+}
+async function saveEditBaseVocab(){
+  const level=$id('eb_level').value,word=$id('eb_word').value.trim(),reading=$id('eb_reading').value.trim(); if(!word||!reading)return alert('日文单词和读音不能为空');
+  const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert({level,word,reading,meaning:$id('eb_meaning').value.trim(),example:$id('eb_example').value.trim(),example_cn:$id('eb_example_cn').value.trim(),source:'管理员覆盖原始词',is_active:true,is_base_hidden:false},{onConflict:'level,word,reading'});
+  if(error)return alert('保存失败：'+error.message);
+  closeModal(); await adminVocabReload();
+}
+
+function openVocabImportModal(){
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>＋ 新增词库 / 单词</h3><button class="x" onclick="closeModal()">×</button></div>
+  <div class="field"><label>新增方式</label><select id="vImportMode"><option value="manual">手动输入单词</option><option value="file">文件批量导入</option></select></div><div id="vImportBody"></div>`;
+  $id('vImportMode').onchange=renderVocabImportBody;renderVocabImportBody();
+}
+function renderVocabImportBody(){
+  const mode=$id('vImportMode').value;
+  $id('vImportBody').innerHTML=mode==='manual'?`<div class="field"><label>等级</label><select id="vm_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div>
+  <div class="field"><label>日文单词</label><input id="vm_word" placeholder="例如 賑やか"></div><div class="field"><label>读音</label><input id="vm_reading" placeholder="例如 にぎやか"></div><div class="field"><label>中文意思</label><input id="vm_meaning" placeholder="例如 热闹"></div><div class="field"><label>例句（可选）</label><input id="vm_example"></div><div class="field"><label>例句中文（可选）</label><input id="vm_example_cn"></div><button class="btn full" onclick="saveManualVocab()">保存到云端词库</button>`:
+  `<div class="field"><label>选择文件</label><input id="vFile" type="file" accept=".xlsx,.xls,.csv,.txt,.json"></div><div class="notice">支持 Excel / CSV / JSON / TXT。推荐 Excel 第一行使用：<b>等级｜日文｜假名｜中文意思｜例句｜例句中文</b>。如果没有“等级”列，会使用下面选择的默认等级。</div><div class="field"><label>默认等级</label><select id="vf_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div id="vFilePreview" class="vocab-preview hidden"></div><button class="btn full" onclick="importVocabFile()">📥 批量导入</button>`;
+  if(mode==='file')$id('vFile').onchange=previewVocabFile;
+}
+function pickVocabField(o,names){for(const n of names){if(o[n]!=null&&String(o[n]).trim()!=='')return String(o[n]).trim()}return ''}
+function parseVocabRows(raw,defaultLevel){
+  const arr=Array.isArray(raw)?raw:(raw&&Array.isArray(raw.words)?raw.words:[]);
+  return arr.map(o=>({level:pickVocabField(o,['等级','级别','level','Level'])||defaultLevel,word:pickVocabField(o,['日文','单词','词语','word','kanji']),reading:pickVocabField(o,['假名','读音','reading','kana']),meaning:pickVocabField(o,['中文意思','中文','释义','meaning','translation_cn','cn']),example:pickVocabField(o,['例句','example']),example_cn:pickVocabField(o,['例句中文','example_cn','exampleCN'])})).filter(x=>ADMIN_VOCAB_LEVELS.includes(x.level)&&x.word&&x.reading);
+}
+async function readVocabFile(file,defaultLevel){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='json')return parseVocabRows(JSON.parse(await file.text()),defaultLevel);
+  if(['xlsx','xls','csv'].includes(ext)){
+    if(!window.XLSX)throw new Error('Excel 解析组件尚未加载，请刷新页面后重试');
+    const data=await file.arrayBuffer();const wb=XLSX.read(data,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];return parseVocabRows(XLSX.utils.sheet_to_json(ws,{defval:''}),defaultLevel);
+  }
+  const text=await file.text();
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return [];
+  const delim=lines[0].includes('\t')?'\t':',';const headers=lines[0].split(delim).map(x=>x.trim());
+  return parseVocabRows(lines.slice(1).map(line=>{const cells=line.split(delim),o={};headers.forEach((h,i)=>o[h]=cells[i]??'');return o}),defaultLevel);
+}
+async function previewVocabFile(){
+  const file=$id('vFile').files?.[0],box=$id('vFilePreview');if(!file||!box)return;
+  try{const rows=await readVocabFile(file,$id('vf_level').value);window._vocabImportRows=rows;box.classList.remove('hidden');box.innerHTML=`<b>识别到 ${rows.length} 条</b><table class="table"><thead><tr><th>等级</th><th>日文</th><th>读音</th><th>中文</th></tr></thead><tbody>${rows.slice(0,10).map(x=>`<tr><td>${x.level}</td><td>${escapeVocabHTML(x.word)}</td><td>${escapeVocabHTML(x.reading)}</td><td>${escapeVocabHTML(x.meaning)}</td></tr>`).join('')}</tbody></table>${rows.length>10?'<div class="vocab-status">这里只预览前 10 条，导入会处理全部数据。</div>':''}`}catch(e){window._vocabImportRows=[];box.classList.remove('hidden');box.innerHTML=`<div class="notice">文件解析失败：${escapeVocabHTML(e.message||e)}</div>`}
+}
+async function importVocabFile(){
+  const file=$id('vFile').files?.[0];if(!file)return alert('请选择文件');
+  try{const rows=window._vocabImportRows?.length?window._vocabImportRows:await readVocabFile(file,$id('vf_level').value);if(!rows.length)return alert('没有识别到有效词汇。');
+    const payload=rows.map(x=>({level:x.level,word:x.word,reading:x.reading,meaning:x.meaning||'',example:x.example||'',example_cn:x.example_cn||'',source:'管理员导入',is_active:true,is_base_hidden:false}));
+    const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert(payload,{onConflict:'level,word,reading'});if(error)throw error;
+    alert(`成功导入 ${payload.length} 条词汇。`);closeModal();await adminVocabReload();
+  }catch(e){alert('导入失败：'+(e.message||e))}
+}
+async function saveManualVocab(){
+  const level=$id('vm_level').value,word=$id('vm_word').value.trim(),reading=$id('vm_reading').value.trim();if(!word||!reading)return alert('请至少填写日文单词和读音');
+  const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert({level,word,reading,meaning:$id('vm_meaning').value.trim(),example:$id('vm_example').value.trim(),example_cn:$id('vm_example_cn').value.trim(),source:'管理员手动添加',is_active:true,is_base_hidden:false},{onConflict:'level,word,reading'});
+  if(error)return alert('保存失败：'+error.message);alert('单词已保存到云端词库。');closeModal();await adminVocabReload();
+}
+
+/* ===== 管理员句库中心 ===== */
+let adminSentenceCache={rows:[],filtered:[],page:1,level:'ALL',search:'',selected:new Set()};
+function sentenceBaseKey(x){return `${x.level}|${x.jp}`}
+async function loadAdminSentences(){
+  const base=SENTENCES_BASE.map(x=>({...x,source:'内置句库',custom:false,active:true,baseKey:sentenceBaseKey(x)}));
+  const {data,error}=await supabaseClient.from('yesyes_sentences_custom').select('*').order('created_at',{ascending:true});
+  if(error)throw error;
+  const map=new Map(base.map(x=>[x.baseKey,x]));
+  (data||[]).forEach(r=>{
+    if(r.base_key){ if(r.is_active)map.set(r.base_key,{id:r.id,level:r.level,jp:r.jp,kana:r.kana,cn:r.cn,source:r.source||'管理员修改',custom:true,active:true,baseKey:r.base_key}); else map.delete(r.base_key); }
+    else if(r.is_active)map.set(`custom|${r.id}`,{id:r.id,level:r.level,jp:r.jp,kana:r.kana,cn:r.cn,source:r.source||'管理员新增',custom:true,active:true,baseKey:null});
+  });
+  adminSentenceCache.rows=[...map.values()];
+}
+function filterAdminSentences(){const q=String(adminSentenceCache.search||'').trim().toLowerCase();adminSentenceCache.filtered=adminSentenceCache.rows.filter(x=>(adminSentenceCache.level==='ALL'||x.level===adminSentenceCache.level)&&(!q||[x.jp,x.kana,x.cn].some(v=>String(v||'').toLowerCase().includes(q))));adminSentenceCache.page=Math.min(Math.max(1,adminSentenceCache.page),Math.max(1,Math.ceil(adminSentenceCache.filtered.length/40)))}
+function sentenceRowKey(x){return x.custom?`c:${x.id}`:`b:${x.baseKey||`${x.level}|${x.jp}|${x.kana}`}`}
+function toggleSentenceSelect(key,checked){checked?adminSentenceCache.selected.add(key):adminSentenceCache.selected.delete(key);renderAdminSentences()}
+function toggleSentencePageSelect(checked){const per=40,start=(adminSentenceCache.page-1)*per,items=adminSentenceCache.filtered.slice(start,start+per);items.forEach(x=>checked?adminSentenceCache.selected.add(sentenceRowKey(x)):adminSentenceCache.selected.delete(sentenceRowKey(x)));renderAdminSentences()}
+function clearSentenceSelect(){adminSentenceCache.selected.clear();renderAdminSentences()}
+function renderAdminSentences(){
+  const root=$id('adminSentenceRoot');if(!root)return;filterAdminSentences();const per=40,total=adminSentenceCache.filtered.length,pages=Math.max(1,Math.ceil(total/per)),start=(adminSentenceCache.page-1)*per,items=adminSentenceCache.filtered.slice(start,start+per);
+  const allChecked=items.length>0&&items.every(x=>adminSentenceCache.selected.has(sentenceRowKey(x)));
+  const cards=ADMIN_VOCAB_LEVELS.map(lv=>`<div class="stat card"><b>${adminSentenceCache.rows.filter(x=>x.level===lv).length}</b><span>${lv} 当前句子</span></div>`).join('');
+  root.innerHTML=`<div class="section card"><div class="section-head"><div><h3>📝 句库管理</h3><p>查看全部基础句子，管理员可以编辑、删除、新增或批量导入。</p></div><button class="btn" onclick="openSentenceImportModal()">＋ 新增句库 / 句子</button></div><div class="grid4" style="margin-bottom:16px">${cards}</div><div class="vocab-toolbar"><div class="field wide"><label>搜索句子 / 假名 / 中文</label><input id="sentenceSearch" value="${escapeVocabHTML(adminSentenceCache.search)}" placeholder="例如：日本語 / にほんご / 学习"></div><div class="field"><label>等级</label><select id="sentenceLevel"><option value="ALL">全部等级</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}" ${adminSentenceCache.level===l?'selected':''}>${l}</option>`).join('')}</select></div><button class="btn soft" onclick="adminSentenceReload()">↻ 刷新句库</button></div><div class="bulk-selectbar"><input class="bulk-check" type="checkbox" ${allChecked?'checked':''} onchange="toggleSentencePageSelect(this.checked)"><span class="count">已选择 ${adminSentenceCache.selected.size} 句</span><button class="mini" onclick="openBatchEditSentence()" ${adminSentenceCache.selected.size?'':'disabled'}>✎ 批量编辑</button><button class="mini" onclick="batchDeleteSentence()" ${adminSentenceCache.selected.size?'':'disabled'}>🗑 批量删除</button><button class="mini" onclick="clearSentenceSelect()" ${adminSentenceCache.selected.size?'':'disabled'}>清空选择</button><span class="vocab-status">原始句子批量编辑会建立云端覆盖版本，批量删除会隐藏原始句子。</span></div><div class="vocab-status">共 ${total} 句 · 显示 ${total?start+1:0}-${Math.min(start+items.length,total)}</div><div class="section card" style="margin-top:10px">${items.map((x,i)=>{const k=sentenceRowKey(x);return `<div class="sentence-admin-row"><div class="sentence-admin-grid"><div><div><input class="bulk-check" type="checkbox" ${adminSentenceCache.selected.has(k)?'checked':''} onchange="toggleSentenceSelect('${escapeVocabHTML(k)}',this.checked)"> <span class="tag">${x.level}</span> <span class="tag">${escapeVocabHTML(x.source)}</span></div><div class="sentence-jp">${escapeVocabHTML(x.jp)}</div><div class="sentence-kana">${escapeVocabHTML(x.kana)}</div></div><div><div class="sentence-cn">${escapeVocabHTML(x.cn)}</div><div class="actions" style="margin-top:12px"><button class="mini" onclick="openEditSentenceByIndex(${start+i})">编辑</button><button class="mini" onclick="deleteSentenceByIndex(${start+i})">🗑 删除</button></div></div></div></div>`}).join('')||'<div class="empty">没有找到句子。</div>'}</div><div class="actions" style="justify-content:center;margin-top:12px"><button class="mini" onclick="adminSentencePage(-1)" ${adminSentenceCache.page<=1?'disabled':''}>← 上一页</button><span class="tag">第 ${adminSentenceCache.page} / ${pages} 页</span><button class="mini" onclick="adminSentencePage(1)" ${adminSentenceCache.page>=pages?'disabled':''}>下一页 →</button></div></div>`;
+  $id('sentenceSearch').oninput=e=>{adminSentenceCache.search=e.target.value;adminSentenceCache.page=1;renderAdminSentences()};$id('sentenceLevel').onchange=e=>{adminSentenceCache.level=e.target.value;adminSentenceCache.page=1;renderAdminSentences()};
+}
+
+function adminSentencePage(d){adminSentenceCache.page+=d;renderAdminSentences()}
+async function adminSentenceReload(){const root=$id('adminSentenceRoot');if(root)root.innerHTML='<div class="section card"><div class="empty">正在读取句库…</div></div>';try{await loadAdminSentences();renderAdminSentences()}catch(e){if(root)root.innerHTML=`<div class="section card"><div class="notice">句库读取失败：${escapeVocabHTML(e.message||e)}<br>请确认已在 Supabase 创建 <b>yesyes_sentences_custom</b> 表。</div></div>`}}
+function selectedSentenceRows(){const keys=adminSentenceCache.selected;return adminSentenceCache.rows.filter(x=>keys.has(sentenceRowKey(x)))}
+function openBatchEditSentence(){
+  const rows=selectedSentenceRows();if(!rows.length)return alert('请先选择要编辑的句子。');if(rows.length>20)return alert('一次最多批量编辑 20 条，请分批选择。');
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 批量编辑 ${rows.length} 个句子</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">每条句子都可以分别修改等级、日文、假名和中文。原始句子保存后会建立云端覆盖版本。</div><div class="bulk-edit-list">${rows.map((x,i)=>`<div class="bulk-edit-row"><div class="bulk-edit-title">${i+1}. ${escapeVocabHTML(x.jp)} <span class="tag">${x.level}</span></div><div class="bulk-edit-grid"><div><label>等级</label><select id="bs_level_${i}">${ADMIN_VOCAB_LEVELS.map(l=>`<option ${x.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="wide2"><label>日文句子</label><textarea id="bs_jp_${i}">${escapeVocabHTML(x.jp)}</textarea></div><div class="wide2"><label>假名</label><textarea id="bs_kana_${i}">${escapeVocabHTML(x.kana)}</textarea></div><div class="wide2"><label>中文意思</label><textarea id="bs_cn_${i}">${escapeVocabHTML(x.cn||'')}</textarea></div></div></div>`).join('')}</div><button class="btn full" onclick="saveBatchEditSentence()">保存全部修改</button>`;
+}
+async function saveBatchEditSentence(){
+  const rows=selectedSentenceRows();if(!rows.length)return closeModal();
+  try{for(let i=0;i<rows.length;i++){const x=rows[i],level=$id(`bs_level_${i}`).value,jp=$id(`bs_jp_${i}`).value.trim(),kana=$id(`bs_kana_${i}`).value.trim(),cn=$id(`bs_cn_${i}`).value.trim();if(!jp||!kana)throw new Error(`第 ${i+1} 条的日文句子和假名不能为空`);const row={level,jp,kana,cn,source:'管理员批量修改',is_active:true,base_key:x.custom?null:(x.baseKey||`${x.level}|${x.jp}|${x.kana}`)};let result;if(x.custom&&x.id)result=await supabaseClient.from('yesyes_sentences_custom').update(row).eq('id',x.id);else result=await supabaseClient.from('yesyes_sentences_custom').upsert(row,{onConflict:'base_key'});if(result.error)throw result.error}adminSentenceCache.selected.clear();alert(`已保存 ${rows.length} 条句子。`);closeModal();await adminSentenceReload()}catch(e){alert('批量保存失败：'+(e.message||e))}
+}
+async function batchDeleteSentence(){
+  const rows=selectedSentenceRows();if(!rows.length)return alert('请先选择要删除的句子。');if(!confirm(`确定删除/隐藏选中的 ${rows.length} 个句子吗？\n自定义句子会停用；原始句子会被隐藏。`))return;
+  try{const customIds=rows.filter(x=>x.custom&&x.id).map(x=>x.id);if(customIds.length){const {error}=await supabaseClient.from('yesyes_sentences_custom').update({is_active:false}).in('id',customIds);if(error)throw error}for(const x of rows.filter(x=>!x.custom)){const {error}=await supabaseClient.from('yesyes_sentences_custom').upsert({level:x.level,jp:x.jp,kana:x.kana,cn:'',source:'管理员隐藏',is_active:false,base_key:x.baseKey||`${x.level}|${x.jp}|${x.kana}`},{onConflict:'base_key'});if(error)throw error}adminSentenceCache.selected.clear();alert(`已处理 ${rows.length} 个句子。`);await adminSentenceReload()}catch(e){alert('批量删除失败：'+(e.message||e))}
+}
+
+function openEditSentenceByIndex(idx){
+  const x=adminSentenceCache.filtered[idx];
+  if(!x)return;
+  openEditSentence(x.id||'',x.custom?'custom':'base',x.level,x.jp,x.kana,x.cn,x.baseKey||'');
+}
+function deleteSentenceByIndex(idx){
+  const x=adminSentenceCache.filtered[idx];
+  if(!x)return;
+  deleteSentence(x.id||'',x.custom?'custom':'base',x.level,x.jp,x.kana,x.baseKey||'');
+}
+
+function openEditSentence(id,type,level,jp,kana,cn,baseKey){el('modal').classList.remove('hidden');el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 编辑句子</h3><button class="x" onclick="closeModal()">×</button></div><div class="field"><label>等级</label><select id="es_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option ${level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label>日文句子</label><textarea id="es_jp" class="bulk-box" style="min-height:100px">${escapeVocabHTML(jp)}</textarea></div><div class="field"><label>假名</label><textarea id="es_kana" class="bulk-box" style="min-height:80px">${escapeVocabHTML(kana)}</textarea></div><div class="field"><label>中文意思</label><textarea id="es_cn" class="bulk-box" style="min-height:80px">${escapeVocabHTML(cn)}</textarea></div><button class="btn full" onclick="saveEditSentence('${id}','${type}','${escapeVocabHTML(baseKey)}')">保存修改</button>`}
+async function saveEditSentence(id,type,baseKey){const level=$id('es_level').value,jp=$id('es_jp').value.trim(),kana=$id('es_kana').value.trim(),cn=$id('es_cn').value.trim();if(!jp||!kana)return alert('日文句子和假名不能为空');const row={level,jp,kana,cn,source:'管理员修改',is_active:true,base_key:type==='base'?baseKey:null};if(type==='custom'&&id){const {error}=await supabaseClient.from('yesyes_sentences_custom').update(row).eq('id',id);if(error)return alert('保存失败：'+error.message)}else{const {error}=await supabaseClient.from('yesyes_sentences_custom').upsert(row,{onConflict:'base_key'});if(error)return alert('保存失败：'+error.message)}closeModal();await adminSentenceReload();}
+async function deleteSentence(id,type,level,jp,kana,baseKey){if(!confirm(`确定删除这条句子吗？\n${jp}`))return;let error;if(type==='custom'&&id){({error}=await supabaseClient.from('yesyes_sentences_custom').update({is_active:false}).eq('id',id))}else{({error}=await supabaseClient.from('yesyes_sentences_custom').upsert({level,jp,kana,cn:'',source:'管理员隐藏',is_active:false,base_key:baseKey},{onConflict:'base_key'}))}if(error)return alert('删除失败：'+error.message);await adminSentenceReload();}
+function openSentenceImportModal(){el('modal').classList.remove('hidden');el('modalBox').innerHTML=`<div class="modalhead"><h3>＋ 新增句库 / 句子</h3><button class="x" onclick="closeModal()">×</button></div><div class="field"><label>新增方式</label><select id="sImportMode"><option value="manual">手动输入句子</option><option value="file">文件批量导入</option></select></div><div id="sImportBody"></div>`;$id('sImportMode').onchange=renderSentenceImportBody;renderSentenceImportBody()}
+function renderSentenceImportBody(){const mode=$id('sImportMode').value;$id('sImportBody').innerHTML=mode==='manual'?`<div class="field"><label>等级</label><select id="sm_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div class="field"><label>日文句子</label><textarea id="sm_jp" class="bulk-box" style="min-height:100px"></textarea></div><div class="field"><label>假名</label><textarea id="sm_kana" class="bulk-box" style="min-height:80px"></textarea></div><div class="field"><label>中文意思</label><textarea id="sm_cn" class="bulk-box" style="min-height:80px"></textarea></div><button class="btn full" onclick="saveManualSentence()">保存到云端句库</button>`:`<div class="field"><label>选择文件</label><input id="sFile" type="file" accept=".xlsx,.xls,.csv,.txt,.json"></div><div class="notice">推荐 Excel 第一行：<b>等级｜日文句子｜假名｜中文意思</b>。没有等级列时使用默认等级。</div><div class="field"><label>默认等级</label><select id="sf_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div id="sFilePreview" class="vocab-preview hidden"></div><button class="btn full" onclick="importSentenceFile()">📥 批量导入</button>`;if(mode==='file')$id('sFile').onchange=previewSentenceFile}
+function parseSentenceRows(raw,defaultLevel){const arr=Array.isArray(raw)?raw:(raw&&Array.isArray(raw.sentences)?raw.sentences:[]);const pick=(o,n)=>{const keys=Object.keys(o||{});for(const k of n){if(o[k]!=null&&String(o[k]).trim()!=='')return String(o[k]).trim();const kk=keys.find(z=>String(z).replace(/^\uFEFF/,'').trim().toLowerCase()===String(k).trim().toLowerCase());if(kk&&o[kk]!=null&&String(o[kk]).trim()!=='')return String(o[kk]).trim()}return ''};return arr.map(o=>({level:pick(o,['等级','级别','level','Level'])||defaultLevel,jp:pick(o,['日文句子','日语句子','日文原句','日语原句','日文','日语','句子','jp','JP']),kana:pick(o,['假名','读音','kana']),cn:pick(o,['中文意思','中文翻译','中文','释义','cn','translation_cn','translation','Chinese'])})).filter(x=>ADMIN_VOCAB_LEVELS.includes(x.level)&&x.jp&&x.kana)}
+async function readSentenceFile(file,defaultLevel){const ext=file.name.split('.').pop().toLowerCase();if(ext==='json')return parseSentenceRows(JSON.parse(await file.text()),defaultLevel);if(['xlsx','xls','csv'].includes(ext)){if(!window.XLSX)throw new Error('Excel 解析组件尚未加载，请刷新页面后重试');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];return parseSentenceRows(XLSX.utils.sheet_to_json(ws,{defval:''}),defaultLevel)}const lines=(await file.text()).replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim()),delim=lines[0]?.includes('\t')?'\t':',';if(!lines.length)return [];const headers=lines[0].split(delim).map(x=>x.trim());return parseSentenceRows(lines.slice(1).map(line=>{const cells=line.split(delim),o={};headers.forEach((h,i)=>o[h]=cells[i]??'');return o}),defaultLevel)}
+async function previewSentenceFile(){const file=$id('sFile').files?.[0],box=$id('sFilePreview');if(!file||!box)return;try{const rows=await readSentenceFile(file,$id('sf_level').value);window._sentenceImportRows=rows;box.classList.remove('hidden');box.innerHTML=`<b>识别到 ${rows.length} 条</b><table class="table"><thead><tr><th>等级</th><th>日文句子</th><th>假名</th><th>中文</th></tr></thead><tbody>${rows.slice(0,8).map(x=>`<tr><td>${x.level}</td><td>${escapeVocabHTML(x.jp)}</td><td>${escapeVocabHTML(x.kana)}</td><td>${escapeVocabHTML(x.cn)}</td></tr>`).join('')}</tbody></table>${rows.length>8?'<div class="vocab-status">这里只预览前 8 条，导入会处理全部数据。</div>':''}`}catch(e){box.classList.remove('hidden');box.innerHTML=`<div class="notice">文件解析失败：${escapeVocabHTML(e.message||e)}</div>`}}
+async function importSentenceFile(){const file=$id('sFile').files?.[0];if(!file)return alert('请选择文件');try{const rows=window._sentenceImportRows?.length?window._sentenceImportRows:await readSentenceFile(file,$id('sf_level').value);if(!rows.length)return alert('没有识别到有效句子。');const payload=rows.map(x=>({level:x.level,jp:x.jp,kana:x.kana,cn:x.cn||'',source:'管理员导入',is_active:true,base_key:null}));const {error}=await supabaseClient.from('yesyes_sentences_custom').insert(payload);if(error)throw error;alert(`成功导入 ${payload.length} 条句子。`);closeModal();await adminSentenceReload()}catch(e){alert('导入失败：'+(e.message||e))}}
+async function saveManualSentence(){const level=$id('sm_level').value,jp=$id('sm_jp').value.trim(),kana=$id('sm_kana').value.trim(),cn=$id('sm_cn').value.trim();if(!jp||!kana)return alert('日文句子和假名不能为空');const {error}=await supabaseClient.from('yesyes_sentences_custom').insert({level,jp,kana,cn,source:'管理员手动添加',is_active:true,base_key:null});if(error)return alert('保存失败：'+error.message);alert('句子已保存到云端句库。');closeModal();await adminSentenceReload()}
 
 function openTeacherModal(id){
   const t=id?db.teachers.find(x=>x.id===id):{name:'',org:'ZERO日本語',workspace:'',subtitle:'每天进步一点点 🌱',logo:'🌱',levels:['N5']};
@@ -854,7 +1147,7 @@ const VOCAB_URLS={
 };
 const CN_DICT_URL="https://cdn.jsdelivr.net/gh/lxl66566/Japanese-Chinese-thesaurus@master/final.json";
 const FALLBACK_COUNTS={N5:710,N4:676,N3:2246,N2:3636,N1:2931};
-const SENTENCES=[
+const SENTENCES_BASE=[
   {level:"N5",jp:"今日はいい天気ですね。",kana:"きょうはいいてんきですね。",cn:"今天天气很好呢。"},
   {level:"N5",jp:"私は毎日日本語を勉強します。",kana:"わたしはまいにちにほんごをべんきょうします。",cn:"我每天学习日语。"},
   {level:"N5",jp:"図書館で本を読みます。",kana:"としょかんでほんをよみます。",cn:"在图书馆读书。"},
@@ -931,10 +1224,37 @@ const SENTENCES=[
   {level:"N3",jp:"忙しい時期だからこそ、体調管理を大切にしたいです。",kana:"いそがしいじきだからこそ、たいちょうかんりをたいせつにしたいです。",cn:"正因为是忙碌时期，所以更想重视身体状态管理。"},
   {level:"N3",jp:"自分では気づかなかった問題を、友達が教えてくれました。",kana:"じぶんではきづかなかったもんだいを、ともだちがおしえてくれました。",cn:"朋友告诉了我一个自己没有注意到的问题。"}
 ];
+let SENTENCES=[...SENTENCES_BASE];
+async function loadCloudSentences(){
+  try{
+    const {data,error}=await supabaseClient.from('yesyes_sentences_custom').select('*');
+    if(error)throw error;
+    const map=new Map(SENTENCES_BASE.map(x=>{
+      const baseKey=sentenceBaseKey(x);
+      return [baseKey,{...x,baseKey,_key:`base:${baseKey}`}];
+    }));
+    (data||[]).forEach(r=>{
+      if(r.base_key){
+        if(r.is_active){
+          map.set(r.base_key,{level:r.level,jp:r.jp,kana:r.kana,cn:r.cn,baseKey:r.base_key,_key:`base:${r.base_key}`});
+        }else map.delete(r.base_key);
+      }else if(r.is_active){
+        map.set(`custom|${r.id}`,{level:r.level,jp:r.jp,kana:r.kana,cn:r.cn,custom:true,_key:`custom:${r.id}`});
+      }
+    });
+    SENTENCES=[...map.values()];
+  }catch(e){
+    console.warn('云端句库读取失败，继续使用内置句库',e);
+    SENTENCES=SENTENCES_BASE.map(x=>{const baseKey=sentenceBaseKey(x);return {...x,baseKey,_key:`base:${baseKey}`};});
+  }
+}
+
 
 let learnerState=null;
 let submitLocked=false;
 let imeComposing=false;
+let goalCelebrateKey='';
+let studyStoppedToday=false;
 let lastCompositionEnd=0;
 const $id=id=>document.getElementById(id);
 const safeJSON2=(k,fallback)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):fallback}catch(e){return fallback}};
@@ -942,18 +1262,23 @@ function learnerKey(){return `yesyes_student_${current.teacherId}_${current.stud
 function todayKey(){return new Date().toISOString().slice(0,10)}
 
 function loadLearnerState(s){
+  goalCelebrateKey='';studyStoppedToday=false;
   const saved=safeJSON2(learnerKey(),{});
   const today=todayKey();
   const dailyRecord=saved.dailyRecord||{};
+  const sentenceDailyRecord=saved.sentenceDailyRecord||{};
   const todayDone=dailyRecord[today]||0;
+  const sentenceTodayDone=sentenceDailyRecord[today]||0;
 
   learnerState={
     level:s.level||'N5',mode:s.mode||'word',sound:s.sound||'tofu',volume:typeof s.volume==='number'?s.volume:0.65,
     data:{N5:[],N4:[],N3:[],N2:[],N1:[]},loaded:{N5:false,N4:false,N3:false,N2:false,N1:false},
     learned:saved.learned||{N5:{},N4:{},N3:{},N2:{},N1:{}},
+    sentenceLearned:saved.sentenceLearned||{},
     mistakes:saved.mistakes||{},
     typed:saved.typed||0,correct:saved.correct||0,streak:saved.streak||0,wrong:0,
     dailyRecord:dailyRecord,todayDone:todayDone,
+    sentenceDailyRecord:sentenceDailyRecord,sentenceTodayDone:sentenceTodayDone,
     history:saved.history||[],current:null,pool:[],cnDict:null,reviewMode:false,reviewPool:[]
   };
   s.level=learnerState.level;s.mode=learnerState.mode;s.sound=learnerState.sound;s.volume=learnerState.volume;
@@ -970,6 +1295,8 @@ async function saveLearner(){
     correct:learnerState.correct,
     streak:learnerState.streak,
     dailyRecord:learnerState.dailyRecord,
+    sentenceDailyRecord:learnerState.sentenceDailyRecord,
+    sentenceLearned:learnerState.sentenceLearned,
     history:learnerState.history.slice(0,50)
   }));
   const t=db.teachers.find(x=>x.id===current.teacherId),s=t?.students.find(x=>x.id===current.studentId);
@@ -1057,7 +1384,17 @@ async function loadLevel2(lv){
   if(learnerState.loaded[lv])return;
   try{
     const raw=await fetchJSONCached(VOCAB_URLS[lv],'vocab_cache_'+lv);
-    learnerState.data[lv]=(raw.words||[]).map(normalizeEntry2).filter(x=>x.kanji&&x.kana);
+    let base=(raw.words||[]).map(normalizeEntry2).filter(x=>x.kanji&&x.kana).map(x=>({...x,level:lv}));
+    try{
+      const {data:custom,error:cErr}=await supabaseClient.from('yesyes_vocab_custom').select('*').eq('level',lv);
+      if(cErr)console.warn('读取自定义词汇失败',cErr);
+      const rows=custom||[];
+      const hidden=new Set(rows.filter(r=>r.is_base_hidden).map(r=>`${r.word}|${r.reading}`));
+      base=base.filter(w=>!hidden.has(`${w.kanji}|${w.kana}`));
+      const map=new Map(base.map(w=>[`${w.kanji}|${w.kana}`,w]));
+      rows.filter(r=>r.is_active&&!r.is_base_hidden&&r.word&&r.reading).forEach(r=>map.set(`${r.word}|${r.reading}`,{kanji:r.word,kana:r.reading,meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',level:lv}));
+      learnerState.data[lv]=[...map.values()];
+    }catch(e){learnerState.data[lv]=base}
     learnerState.loaded[lv]=true;
     renderLevelProgress2();
     if(learnerState.level===lv){
@@ -1073,11 +1410,36 @@ async function loadCN2(){
   try{
     const raw=await fetchJSONCached(CN_DICT_URL,'yy_cn_dict');
     learnerState.cnDict=raw;
-  }catch(e){}
+    // 中文词典加载完成后，立即刷新当前题目，避免首次渲染时把 JLPT 原始英文释义一直留在页面上。
+    if(learnerState.current && learnerState.mode==='word' && typeof renderWord2==='function') renderWord2(!!learnerState.reviewMode);
+  }catch(e){
+    console.warn('中文释义词典加载失败',e);
+  }
 }
 
 function cleanMeaning2(text){if(!text)return '';let s=String(text).replace(/[（(][ぁ-ゖァ-ヺー・\s]+[）)]/g,'');s=s.replace(/^[ぁ-ゖァ-ヺー・\s]+(?=[，,、；;：:])/,'');return s.replace(/\s{2,}/g,' ').trim()}
-function chineseMeaning2(w){if(w.meaning&&/[\u3400-\u9fff]/.test(w.meaning))return cleanMeaning2(w.meaning);const d=learnerState.cnDict;if(!d)return '中文释义加载中…';for(const c of [w.kanji,w.kana])if(d[c]&&/[\u3400-\u9fff]/.test(d[c]))return cleanMeaning2(d[c]);return '中文释义暂缺'}
+function isChineseMeaning2(text){return /[\u3400-\u9fff]/.test(String(text||''))}
+function lookupChineseMeaning2(d,key){
+  if(!d||!key)return '';
+  const v=d[key];
+  if(typeof v==='string' && isChineseMeaning2(v)) return cleanMeaning2(v);
+  if(Array.isArray(v)){
+    const joined=v.map(x=>typeof x==='string'?x:(x?.translation_cn||x?.cn||x?.meaning||x?.translation||'')).filter(isChineseMeaning2).join('；');
+    if(joined)return cleanMeaning2(joined);
+  }
+  if(v && typeof v==='object'){
+    const text=v.translation_cn||v.cn||v.meaning||v.translation||v.gloss||'';
+    if(isChineseMeaning2(text))return cleanMeaning2(text);
+  }
+  return '';
+}
+function chineseMeaning2(w){
+  if(isChineseMeaning2(w?.meaning))return cleanMeaning2(w.meaning);
+  const d=learnerState.cnDict;
+  if(!d)return '中文释义加载中…';
+  for(const c of [w?.kanji,w?.kana]){const hit=lookupChineseMeaning2(d,c);if(hit)return hit}
+  return '中文释义暂缺';
+}
 function currentPool2(){return learnerState.data[learnerState.level]||[]}
 function isLearned2(w){return !!(learnerState.learned[learnerState.level]&&learnerState.learned[learnerState.level][keyFor2(w)])}
 
@@ -1138,6 +1500,7 @@ function nextQuestion2(){
 
 function resetInput2(){
   const input=$id('typingInput');if(!input)return;
+  input.disabled=!!studyStoppedToday;
   input.value='';input.className='input';
   const fb=$id('feedback');if(fb)fb.textContent='输入假名或汉字后按 Enter 确认';
   const h=$id('hint');if(h)h.classList.remove('show');
@@ -1145,12 +1508,58 @@ function resetInput2(){
   input.focus();
 }
 
+function playOnlineJapanese2(btn){
+  const text=String(window.currentPronounceText||'').trim();
+  if(!text||!btn)return;
+  if(window.__jpAudio){try{window.__jpAudio.pause();window.__jpAudio.currentTime=0;}catch(e){}}
+  const urls=[
+    'https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(text)+'&le=ja',
+    'https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(text)+'&type=2',
+    'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&q='+encodeURIComponent(text)+'&tl=ja'
+  ];
+  let idx=0;
+  const oldText=btn.textContent;
+  btn.classList.add('playing');btn.textContent='🔊 加载发音…';btn.disabled=true;
+  const tryNext=()=>{
+    if(idx>=urls.length){
+      btn.classList.remove('playing');btn.disabled=false;btn.textContent=oldText;
+      showToast2('在线发音暂时无法连接，请检查网络后重试');
+      return;
+    }
+    const audio=new Audio();
+    window.__jpAudio=audio;
+    audio.preload='auto';
+    audio.src=urls[idx++];
+    let settled=false;
+    const fail=()=>{if(settled)return;settled=true;tryNext()};
+    audio.onerror=fail;
+    audio.oncanplay=()=>{
+      if(settled)return;
+      settled=true;
+      btn.textContent='🔊 播放中…';
+      const pr=audio.play();
+      if(pr&&pr.catch)pr.catch(fail);
+    };
+    audio.onended=()=>{
+      btn.classList.remove('playing');btn.disabled=false;btn.textContent=oldText;
+    };
+    const timer=setTimeout(()=>{if(!settled)fail()},4500);
+    audio.onloadeddata=()=>{clearTimeout(timer)};
+    audio.load();
+  };
+  tryNext();
+}
+
+
 function renderWord2(isReview=false){
   const w=learnerState.current;if(!w)return;
   $id('modeLabel').textContent=learnerState.reviewMode?`${learnerState.level} · 🔄 错题复习`:`${learnerState.level} · 今日已练 ${learnerState.todayDone}/${getStudentDaily()} 词`;
   $id('target').textContent=w.kanji;
   $id('meaning').textContent=chineseMeaning2(w);
   $id('submeaning').textContent=w.example?`例：${w.example}`:'';
+  // 单词模式不提供发音按钮：当前在线单词发音效果不够稳定，保留句子发音。
+  window.currentPronounceText='';
+  $id('pronounceArea').innerHTML='';
   $id('hintText').textContent=`正确读音：${w.kana}`;
   resetInput2();
   updateStudentProgress();
@@ -1163,6 +1572,8 @@ function renderSentence2(){
   $id('target').textContent=w.jp;
   $id('meaning').textContent=w.cn;
   $id('submeaning').textContent='汉字、平假名均可；标点符号可省略';
+  window.currentPronounceText=w.jp||'';
+  $id('pronounceArea').innerHTML=`<button class="ai-pronounce-btn" onclick="playOnlineJapanese2(this)">🔊 试听日语发音</button><div class="pronounce-note">在线日语语音 · 不依赖设备语音包</div>`;
   $id('hintText').textContent=`正确读音：${w.kana}`;
   resetInput2();
   updateStudentProgress();
@@ -1178,6 +1589,86 @@ function updateComboUI(){
   }else{
     b.classList.remove('show');
   }
+}
+
+
+/* ===== 日语常见表记变体：允许平假名/汉字的常见写法互认 ===== */
+const ORTHOGRAPHIC_ALIASES2=[
+  ['にぎやか','賑やか'],
+  ['いい','良い'],
+  ['よい','良い'],
+  ['あたたかい','暖かい'],
+  ['あたたかい','温かい'],
+  ['おいしい','美味しい'],
+  ['きれい','綺麗'],
+  ['ください','下さい'],
+  ['わかる','分かる'],
+  ['わかり','分かり'],
+  ['はじめる','始める'],
+  ['はじまる','始まる'],
+  ['つづける','続ける'],
+  ['つづく','続く'],
+  ['みつける','見つける'],
+  ['みつかる','見つかる'],
+  ['つかう','使う'],
+  ['つくる','作る'],
+  ['おもう','思う'],
+  ['しる','知る'],
+  ['しらせる','知らせる'],
+  ['きく','聞く'],
+  ['きこえる','聞こえる'],
+  ['みる','見る'],
+  ['みえる','見える'],
+  ['いう','言う'],
+  ['いう','云う'],
+  ['もらう','貰う'],
+  ['あげる','上げる'],
+  ['くれる','呉れる'],
+  ['できる','出来る'],
+  ['なる','成る'],
+  ['ある','有る'],
+  ['いる','居る'],
+  ['はいれる','入れる'],
+  ['はいって','入って'],
+  ['でる','出る'],
+  ['でて','出て'],
+  ['いく','行く'],
+  ['くる','来る'],
+  ['かえる','帰る'],
+  ['すぐ','直ぐ'],
+  ['たくさん','沢山'],
+  ['とても','迚も'],
+  ['いろいろ','色々'],
+  ['晩ごはん','晩ご飯'],
+  ['晩ごはん','晩御飯'],
+  ['晩ご飯','晩御飯'],
+  ['朝ごはん','朝ご飯'],
+  ['朝ごはん','朝御飯'],
+  ['朝ご飯','朝御飯'],
+  ['昼ごはん','昼ご飯'],
+  ['昼ごはん','昼御飯'],
+  ['昼ご飯','昼御飯']
+];
+function replaceAll2(s,from,to){return String(s||'').split(from).join(to)}
+function orthographicVariants2(text){
+  const base=String(text||'');
+  const out=new Set([base]);
+  const queue=[base];
+  while(queue.length && out.size<80){
+    const cur=queue.shift();
+    for(const [a,b] of ORTHOGRAPHIC_ALIASES2){
+      for(const [from,to] of [[a,b],[b,a]]){
+        if(cur.includes(from)){
+          const next=replaceAll2(cur,from,to);
+          if(next!==cur&&!out.has(next)){out.add(next);queue.push(next)}
+        }
+      }
+    }
+  }
+  return [...out];
+}
+function sentenceOrthographicVariants2(jp){
+  return orthographicVariants2(jp);
 }
 
 function escapeRegExp2(s){return String(s||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
@@ -1219,14 +1710,24 @@ function buildMixedSentenceRegex2(jp,kana){
 function mixedSentenceMatch2(input,jp,kana){
   const a=compareInput2(kanaToHira2(input));
   if(!a)return false;
-  const j=compareInput2(kanaToHira2(jp));
   const k=compareInput2(kanaToHira2(kana));
-  if(a===j||a===k)return true;
-  const re=buildMixedSentenceRegex2(jp,kana);
-  return !!re&&re.test(a);
+  if(a===k)return true;
+  for(const variant of sentenceOrthographicVariants2(jp)){
+    const j=compareInput2(kanaToHira2(variant));
+    if(a===j)return true;
+    const re=buildMixedSentenceRegex2(variant,kana);
+    if(re&&re.test(a))return true;
+  }
+  return false;
 }
 function wordMixedMatch2(input,word,kana){const a=answerKey2(input),w=answerKey2(word),k=kanaToHira2(answerKey2(kana));if(!a)return false;if(a===w||a===k)return true;const inChars=[...kanaToHira2(a)],kanaChars=[...k],wordChars=[...kanaToHira2(w)],isKana=ch=>/[ぁ-ゖー]/.test(ch);const allowed=new Set(wordChars.filter(ch=>!isKana(ch)));if(inChars.some(ch=>!isKana(ch)&&!allowed.has(ch)))return false;const memo=new Map();function dfs(i,j){const key=i+'|'+j;if(memo.has(key))return memo.get(key);if(i===inChars.length){const ok=j===kanaChars.length;memo.set(key,ok);return ok}const ch=inChars[i];if(isKana(ch)){const ok=j<kanaChars.length&&ch===kanaChars[j]&&dfs(i+1,j+1);memo.set(key,ok);return ok}for(let end=j+1;end<=kanaChars.length;end++)if(dfs(i+1,end)){memo.set(key,true);return true}memo.set(key,false);return false}return dfs(0,0)}
-function wordAnswerCorrect2(input,w){const a=answerKey2(input);if(!a)return false;const variants=answerVariants2(w.kana).concat(answerVariants2(w.kanji));if(variants.includes(a))return true;return wordMixedMatch2(input,w.kanji,w.kana)}
+function wordAnswerCorrect2(input,w){
+  const a=answerKey2(input);if(!a)return false;
+  const rawVariants=[...orthographicVariants2(w.kana),...orthographicVariants2(w.kanji)];
+  const variants=rawVariants.flatMap(x=>answerVariants2(x));
+  if(variants.includes(a))return true;
+  return wordMixedMatch2(input,w.kanji,w.kana);
+}
 function expectedAnswers2(){const w=learnerState.current;return learnerState.mode==='sentence'?{exact:answerVariants2(w.kana).concat(answerVariants2(w.jp)),mixed:true}:answerVariants2(w.kana).concat(answerVariants2(w.kanji))}
 function markLearned2(w){
   if(!learnerState.learned[learnerState.level])learnerState.learned[learnerState.level]={};
@@ -1239,6 +1740,13 @@ function markLearned2(w){
 function recordMistake(w){
   if(!learnerState.mistakes[learnerState.level]) learnerState.mistakes[learnerState.level]={};
   learnerState.mistakes[learnerState.level][keyFor2(w)]=(learnerState.mistakes[learnerState.level][keyFor2(w)]||0)+1;
+}
+
+function sentenceKey2(w){return w?._key||`fallback:${w.level||learnerState.level}|${w.jp||''}|${w.kana||''}`}
+function sentenceLearnedCount2(){
+  const learned=learnerState?.sentenceLearned||{};
+  const currentKeys=new Set((SENTENCES||[]).map(sentenceKey2));
+  return Object.keys(learned).filter(k=>currentKeys.has(k)).length;
 }
 
 function submit2(){
@@ -1256,9 +1764,16 @@ function submit2(){
     learnerState.typed++;
     learnerState.correct++;
     learnerState.streak++;
-    learnerState.todayDone++;
-    
-    if(learnerState.mode==='word')markLearned2(w);
+    if(learnerState.mode==='sentence'){
+      const sk=sentenceKey2(w);
+      learnerState.sentenceTodayDone++;
+      learnerState.sentenceDailyRecord[todayKey()]=learnerState.sentenceTodayDone;
+      learnerState.sentenceLearned[sk]=Date.now();
+    }else{
+      learnerState.todayDone++;
+      learnerState.dailyRecord[todayKey()]=learnerState.todayDone;
+      markLearned2(w);
+    }
     learnerState.history.unshift({text:learnerState.mode==='word'?w.kanji:w.jp,ok:true});
     learnerState.history=learnerState.history.slice(0,50);
     
@@ -1269,7 +1784,8 @@ function submit2(){
     
     $id('typingInput').value='';
     submitLocked=true;
-    setTimeout(()=>{nextQuestion2()}, 320);
+    const goalReached=checkDailyGoalCelebrate();
+    setTimeout(()=>{if(!goalReached) nextQuestion2()}, 320);
   }else{
     learnerState.typed++;
     learnerState.streak=0;
@@ -1298,12 +1814,65 @@ function submit2(){
   }
 }
 
+function checkDailyGoalCelebrate(){
+  if(!learnerState||learnerState.reviewMode||studyStoppedToday)return false;
+  const goal=getStudentDaily();
+  const done=learnerState.mode==='sentence'?learnerState.sentenceTodayDone:learnerState.todayDone;
+  if(!goal||done!==goal)return false;
+  const key=`${todayKey()}|${learnerState.mode}|${goal}`;
+  if(goalCelebrateKey===key)return false;
+  goalCelebrateKey=key;
+  const unit=learnerState.mode==='sentence'?'句':'词';
+  const box=$id('goalCelebrate'),text=$id('goalCelebrateText');
+  if(text)text.textContent=`今天已经完成 ${goal} ${unit} 的学习目标。要继续挑战，还是今天先到这里？`;
+  if(box)box.classList.remove('hidden');
+  AudioEngine2.playGoal();
+  return true;
+}
+function continueAfterGoal(){
+  $id('goalCelebrate')?.classList.add('hidden');
+  studyStoppedToday=false;
+  submitLocked=false;
+  nextQuestion2();
+}
+function stopAfterGoal(){
+  $id('goalCelebrate')?.classList.add('hidden');
+  studyStoppedToday=true;
+  submitLocked=true;
+  const input=$id('typingInput');
+  if(input){input.disabled=true;input.value='';input.placeholder='今天先学到这里吧 🌱';input.className='input';}
+  const fb=$id('feedback');
+  if(fb)fb.textContent='今天的学习目标已经完成，明天继续吧！';
+  const hint=$id('hint');if(hint)hint.classList.remove('show');
+  const cb=$id('continueBtn');if(cb)cb.className='btn-continue';
+}
+
 function updateStudentProgress(){
-  const total=learnerState.loaded[learnerState.level]?learnerState.data[learnerState.level].length:FALLBACK_COUNTS[learnerState.level];
-  const done=Object.keys(learnerState.learned[learnerState.level]||{}).length;
-  const pct=Math.min(100,done/total*100);
+  if(!learnerState)return;
+  const goal=getStudentDaily();
+  const done=learnerState.mode==='sentence'?learnerState.sentenceTodayDone:learnerState.todayDone;
+  const unit=learnerState.mode==='sentence'?'句':'词';
+  const pct=goal?Math.min(100,done/goal*100):0;
   const p=$id('progressBar');if(p)p.style.width=pct+'%';
-  const pt=$id('progressText');if(pt)pt.textContent=`${learnerState.level} 累计已学 ${done.toLocaleString()} / ${total.toLocaleString()}`;
+  const pt=$id('progressText');if(pt)pt.textContent=`今日学习进度 ${Math.min(done,goal).toLocaleString()} / ${goal.toLocaleString()} ${unit}`;
+  const st=$id('dailyGoalStatus');
+  if(st){
+    if(done>=goal){
+      st.textContent='🎉 今日学习目标已达成！よくできました！';
+      st.classList.add('done');
+    }else{
+      st.textContent=`还差 ${Math.max(0,goal-done)} ${unit}`;
+      st.classList.remove('done');
+    }
+  }
+  const modeLabel=$id('modeLabel');
+  if(modeLabel && learnerState.current){
+    modeLabel.textContent=learnerState.reviewMode?`${learnerState.level} · 🔄 错题复习`:`${learnerState.level} · 今日已练 ${done}/${goal} ${unit}`;
+  }
+  const dailyLabel=document.querySelector('#studentDaily')?.previousElementSibling;
+  if(dailyLabel)dailyLabel.textContent='每日学习目标';
+  const dailySelect=$id('studentDaily');
+  if(dailySelect){[...dailySelect.options].forEach(o=>{o.textContent=`${o.value} ${unit}`;});}
 }
 
 function renderLevelProgress2(){
@@ -1327,14 +1896,13 @@ function renderStudentStatsOnly(){
   const words=Object.values(learnerState.learned).reduce((n,o)=>n+Object.keys(o||{}).length,0);
   const acc=learnerState.typed?Math.round(learnerState.correct/learnerState.typed*100):0;
   s.words=words;s.correct=acc;
-  
-  const sw=$id('studentWords'),sa=$id('studentAccuracy');
-  if(sw)sw.textContent=`${words.toLocaleString()} / 10,199`;
+  const sentences=sentenceLearnedCount2();
+  const sw=$id('studentWords'),sl=$id('studentWordsLabel'),sa=$id('studentAccuracy');
+  if(sw)sw.textContent=learnerState.mode==='sentence'?`${sentences.toLocaleString()} / ${SENTENCES.length.toLocaleString()}`:`${words.toLocaleString()} / 10,199`;
+  if(sl)sl.textContent=learnerState.mode==='sentence'?'累计已练 / 基础句子库':'累计已学 / N5—N1 全题库';
   if(sa)sa.textContent=acc+'%';
-  
   const mistakeCount=Object.values(learnerState.mistakes).reduce((acc,curr)=>acc+Object.keys(curr||{}).length,0);
   const sm=$id('studentMistakes');if(sm)sm.textContent=`${mistakeCount} 词`;
-  
   renderLevelProgress2();
   updateStudentProgress();
 }
@@ -1384,13 +1952,30 @@ async function hydrateLearnerFromCloud(s){
       }
     });
     const {data:typing,error:tErr}=await supabaseClient.from('yesyes_typing_records')
-      .select('is_correct')
+      .select('is_correct,mode,item_key,created_at')
       .eq('student_id',s.id)
       .order('created_at',{ascending:false})
-      .limit(1000);
+      .limit(5000);
     if(!tErr&&typing){
       learnerState.typed=typing.length;
       learnerState.correct=typing.filter(x=>x.is_correct).length;
+
+      // 句子练习的进度以「句库中的句子」为单位，并从云端打字记录恢复。
+      // item_key 使用句库稳定 ID，因此管理员编辑句子内容后，历史进度仍然能对应到同一句。
+      const currentSentenceKeys=new Set((SENTENCES||[]).map(sentenceKey2));
+      const sentenceLearned={...learnerState.sentenceLearned};
+      const sentenceTodayKeys=new Set();
+      const today=todayKey();
+      (typing||[]).forEach(r=>{
+        if(r.mode!=='sentence'||!r.is_correct||!r.item_key)return;
+        if(currentSentenceKeys.has(r.item_key)) sentenceLearned[r.item_key]=sentenceLearned[r.item_key]||Date.parse(r.created_at)||Date.now();
+        const d=r.created_at?new Date(r.created_at):null;
+        const localDay=d&&!Number.isNaN(d.getTime())?d.toLocaleDateString('en-CA'):'';
+        if(localDay===today) sentenceTodayKeys.add(r.item_key);
+      });
+      learnerState.sentenceLearned=sentenceLearned;
+      learnerState.sentenceTodayDone=sentenceTodayKeys.size;
+      learnerState.sentenceDailyRecord[today]=learnerState.sentenceTodayDone;
     }
     saveLearner();
     renderStudentStatsOnly();
@@ -1415,11 +2000,13 @@ async function loadLearnerStateInner(s){
       <div class="target" id="target">准备中…</div>
       <div class="meaning" id="meaning"></div>
       <div class="submeaning" id="submeaning"></div>
+      <div id="pronounceArea"></div>
       
       <input id="typingInput" class="input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="直接敲入假名或汉字回车...">
       
       <div class="progress"><i id="progressBar"></i></div>
       <div id="progressText" class="progressText"></div>
+      <div id="dailyGoalStatus" class="daily-goal-status"></div>
       <div class="feedback" id="feedback">输入平假名或汉字后按 Enter 判题。</div>
       
       <div id="hint" class="hint"><span id="hintText"></span></div>
@@ -1457,7 +2044,7 @@ async function loadLearnerStateInner(s){
       ${isGuest?'<div class="notice" style="margin-top:10px">🌱 自由体验仅开放 N5。N4～N1 需要老师邀请码解锁。</div>':''}
       <div class="setting-row">
         <label>每日学习量</label>
-        <select id="studentDaily">${[10,20,30,50].map(n=>`<option value="${n}" ${getStudentDaily()===n?'selected':''}>${n} 词</option>`).join('')}</select>
+        <select id="studentDaily">${[10,20,30,50].map(n=>`<option value="${n}" ${getStudentDaily()===n?'selected':''}>${n} 题</option>`).join('')}</select>
       </div>
       
       <div class="soundbox">
@@ -1479,6 +2066,10 @@ async function loadLearnerStateInner(s){
   renderStudentStatsOnly();
   nextQuestion2();
   loadCN2();
+  loadCloudSentences().then(()=>{
+    renderStudentStatsOnly();
+    if(learnerState.mode==='sentence') nextQuestion2();
+  });
   loadLevel2(learnerState.level);
 }
 
@@ -1509,6 +2100,8 @@ function exitMistakeReview2(){
 
 function bindStudentUI(){
   $id('studentLevel').onchange=async e=>{
+    studyStoppedToday=false;goalCelebrateKey='';
+    const inp=$id('typingInput');if(inp)inp.disabled=false;
     learnerState.level=e.target.value;
     learnerState.pool=[];
     saveLearner();
@@ -1525,13 +2118,18 @@ function bindStudentUI(){
   };
   
   $id('wordTab2').onclick=()=>{
+    studyStoppedToday=false;goalCelebrateKey='';
+    const inp=$id('typingInput');if(inp)inp.disabled=false;
     if(learnerState.reviewMode)exitMistakeReview2();
     learnerState.mode='word';saveLearner();
+    renderStudentStatsOnly();
     $id('wordTab2').classList.add('active');$id('sentenceTab2').classList.remove('active');
     nextQuestion2();
   };
   
   $id('sentenceTab2').onclick=()=>{
+    studyStoppedToday=false;goalCelebrateKey='';
+    const inp=$id('typingInput');if(inp)inp.disabled=false;
     if(learnerState.reviewMode){learnerState.reviewMode=false;$id('reviewTab2')?.classList.remove('active');}
     learnerState.mode='sentence';saveLearner();
     $id('sentenceTab2').classList.add('active');$id('wordTab2').classList.remove('active');
@@ -1679,6 +2277,19 @@ const AudioEngine2={
     gain.gain.exponentialRampToValueAtTime(.0001,t+dur);
     osc.frequency.setValueAtTime(freq,t);
     osc.start(t);osc.stop(t+dur+.01);
+  },
+  playGoal(){
+    if(this.mode==='mute'||this.volume<=0)return;
+    if(!this.init()||!this.ctx)return;
+    if(this.ctx.state==='suspended'){
+      this.ctx.resume().then(()=>{if(this.ctx?.state==='running')this.playGoal()}).catch(()=>{});
+      return;
+    }
+    // 轻快的完成提示音：短小、明亮，不会像游戏音效一样吵。
+    const notes=[523.25,659.25,783.99,1046.50,783.99,1046.50];
+    const starts=[0,.10,.20,.31,.43,.55];
+    notes.forEach((f,i)=>this.tone(f,.16,.22,'sine',starts[i]));
+    this.tone(1318.51,.30,.18,'sine',.70);
   },
   play(type){
     if(this.mode==='mute'||this.volume<=0)return;

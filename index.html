@@ -275,7 +275,7 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
 }
 .meaning { font-size: 18px; color: var(--muted); min-height: 26px; font-weight: 700; }
 .submeaning { font-size: 13px; color: #a89a8c; min-height: 20px; margin-top: 6px; font-weight: 600; }
-.ai-pronounce-btn{margin:12px auto 4px;display:inline-flex;align-items:center;gap:6px;border:3px solid var(--border-ink);border-radius:18px;background:#fffdf8;color:var(--text);padding:8px 15px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 var(--border-ink);transition:.12s}.ai-pronounce-btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--border-ink)}.ai-pronounce-btn.playing{background:#fff1b8}.ai-pronounce-btn:disabled{opacity:.72;cursor:wait}.pronounce-note{font-size:12px;color:var(--muted);margin-top:2px}
+
 
 /* 饱满插画风输入框 */
 .practice input {
@@ -1508,52 +1508,6 @@ function resetInput2(){
   input.focus();
 }
 
-function playOnlineJapanese2(btn){
-  const text=String(window.currentPronounceText||'').trim();
-  if(!text||!btn)return;
-  if(window.__jpAudio){try{window.__jpAudio.pause();window.__jpAudio.currentTime=0;}catch(e){}}
-  const urls=[
-    'https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(text)+'&le=ja',
-    'https://dict.youdao.com/dictvoice?audio='+encodeURIComponent(text)+'&type=2',
-    'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&q='+encodeURIComponent(text)+'&tl=ja'
-  ];
-  let idx=0;
-  const oldText=btn.textContent;
-  btn.classList.add('playing');btn.textContent='🔊 加载发音…';btn.disabled=true;
-  const tryNext=()=>{
-    if(idx>=urls.length){
-      btn.classList.remove('playing');btn.disabled=false;btn.textContent=oldText;
-      showToast2('在线发音暂时无法连接，请检查网络后重试');
-      return;
-    }
-    const audio=new Audio();
-    window.__jpAudio=audio;
-    audio.preload='auto';
-    audio.src=urls[idx++];
-    let settled=false;
-    const fail=()=>{if(settled)return;settled=true;clearTimeout(timer);tryNext()};
-    const startPlayback=()=>{
-      if(settled)return;
-      settled=true;
-      clearTimeout(timer);
-      btn.textContent='🔊 播放中…';
-      const pr=audio.play();
-      if(pr&&pr.catch)pr.catch(()=>{settled=false;fail()});
-    };
-    audio.onerror=fail;
-    audio.onloadeddata=startPlayback;
-    audio.oncanplay=startPlayback;
-    audio.oncanplaythrough=startPlayback;
-    audio.onended=()=>{
-      clearTimeout(timer);
-      btn.classList.remove('playing');btn.disabled=false;btn.textContent=oldText;
-    };
-    const timer=setTimeout(()=>{if(!settled)fail()},6500);
-    audio.load();
-  };
-  tryNext();
-}
-
 
 function renderWord2(isReview=false){
   const w=learnerState.current;if(!w)return;
@@ -1561,9 +1515,6 @@ function renderWord2(isReview=false){
   $id('target').textContent=w.kanji;
   $id('meaning').textContent=chineseMeaning2(w);
   $id('submeaning').textContent=w.example?`例：${w.example}`:'';
-  // 单词模式不提供发音按钮：当前在线单词发音效果不够稳定，保留句子发音。
-  window.currentPronounceText='';
-  $id('pronounceArea').innerHTML='';
   $id('hintText').textContent=`正确读音：${w.kana}`;
   resetInput2();
   updateStudentProgress();
@@ -1576,8 +1527,6 @@ function renderSentence2(){
   $id('target').textContent=w.jp;
   $id('meaning').textContent=w.cn;
   $id('submeaning').textContent='汉字、平假名均可；标点符号可省略';
-  window.currentPronounceText=w.jp||'';
-  $id('pronounceArea').innerHTML=`<button class="ai-pronounce-btn" onclick="playOnlineJapanese2(this)">🔊 试听日语发音</button><div class="pronounce-note">在线日语语音 · 不依赖设备语音包</div>`;
   $id('hintText').textContent=`正确读音：${w.kana}`;
   resetInput2();
   updateStudentProgress();
@@ -2004,7 +1953,6 @@ async function loadLearnerStateInner(s){
       <div class="target" id="target">准备中…</div>
       <div class="meaning" id="meaning"></div>
       <div class="submeaning" id="submeaning"></div>
-      <div id="pronounceArea"></div>
       
       <input id="typingInput" class="input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="直接敲入假名或汉字回车...">
       

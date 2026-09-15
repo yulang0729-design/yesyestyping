@@ -173,11 +173,15 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
   font-weight: 800;
   box-shadow: 1.5px 2px 0 var(--border-ink);
 }
+.mini.on { background: var(--accent, #6aa536); color: #fff; transform: translateY(1px); box-shadow: 0.5px 1px 0 var(--border-ink); }
+.mini:disabled { opacity: .6; cursor: not-allowed; }
 .empty { padding: 38px; text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; }
 
 /* 弹窗样式 */
 .modal { position: fixed; inset: 0; background: rgba(84, 67, 58, 0.4); display: grid; place-items: center; padding: 20px; z-index: 20; backdrop-filter: blur(2px); }
 .modalbox { width: min(560px, 100%); max-height: 90vh; overflow: auto; padding: 26px; }
+.modalbox { position: relative; z-index: 21; pointer-events: auto; }
+.modalbox button { pointer-events: auto; }
 .modalhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .modalhead h3 { color: var(--border-ink); font-weight: 800; }
 .x {
@@ -434,6 +438,7 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
 .goal-celebrate-box{width:min(620px,92vw);padding:42px 34px 34px;text-align:center;background:var(--ira-cream);border:3px solid var(--border-ink);border-radius:28px;box-shadow:10px 12px 0 rgba(84,67,58,.22);animation:goalPop .28s ease-out}
 .goal-emoji{font-size:58px;line-height:1;margin-bottom:12px}.goal-celebrate-box h2{font-size:34px;color:var(--border-ink);margin:0 0 10px;font-weight:900}.goal-jp{font-size:24px;font-weight:900;color:#4f7d2a;margin-bottom:18px}.goal-celebrate-box p{font-size:16px;color:var(--muted);margin:0 0 26px}.goal-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.goal-actions button{min-width:150px}.goal-actions .stop{background:#fff;border-color:var(--border-ink)}
 @keyframes goalPop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.example-cn{margin-top:4px;font-size:14px;}
 </style>
 </head>
 <body>
@@ -587,7 +592,7 @@ function startGuestExperience(){
     org:'yesyes', workspace:'yesyes N5 免费体验', subtitle:'不用登录，先打几个词试试看 🌱',
     logo:'🌱', levels:['N5'], active:true, workspaceId:null,
     students:[{
-      id:'guest_student', name:'体验用户', level:'N5', goal:'N5 免费体验', daily:10, code:'',
+      id:'guest_student', name:'体验用户', level:'N5', goal:'自由体验', daily:10, code:'',
       correct:0, words:0, sound:'tofu', volume:.7, mode:'word', user_id:null, opened_levels:['N5']
     }]
   };
@@ -714,7 +719,7 @@ function renderAdmin(tab='overview'){
   const allStudents=db.teachers.flatMap(t=>t.students);
   const activeTeachers=db.teachers.filter(t=>t.active!==false);
   const activeStudents=allStudents.filter(s=>s.active!==false);
-  if(tab==='overview') body=`<div class="grid4"><div class="stat card"><b>${activeTeachers.length}</b><span>正常教师</span></div><div class="stat card"><b>${activeStudents.length}</b><span>正常学员</span></div><div class="stat card"><b>10,199</b><span>N5—N1词汇</span></div><div class="stat card"><b>云端数据库</b><span>Supabase</span></div></div><div class="section card"><div class="section-head"><div><h3>平台概览</h3><p>总控管理教师状态、工作台资料与学员使用权限。</p></div><button class="btn" onclick="adminNav('teachers')">管理教师</button></div><div class="notice">停用教师会同时停用该教师工作台下的全部学员，但不会删除任何学习记录；恢复教师即可恢复使用。</div></div>`;
+  if(tab==='overview') body=`<div class="grid4"><div class="stat card"><b>${activeTeachers.length}</b><span>正常教师</span></div><div class="stat card"><b>${activeStudents.length}</b><span>正常学员</span></div><div class="stat card"><b id="adminVocabTotal">0</b><span>当前云端词汇</span></div><div class="stat card"><b>云端数据库</b><span>Supabase</span></div></div><div class="section card"><div class="section-head"><div><h3>平台概览</h3><p>总控管理教师状态、工作台资料与学员使用权限。</p></div><button class="btn" onclick="adminNav('teachers')">管理教师</button></div><div class="notice">停用教师会同时停用该教师工作台下的全部学员，但不会删除任何学习记录；恢复教师即可恢复使用。</div></div>`;
   if(tab==='teachers') body=`<div class="section card"><div class="section-head"><div><h3>教师管理</h3><p>教师资料、工作台信息与使用状态统一由总控管理。</p></div><button class="btn" onclick="openTeacherModal()">＋ 添加教师</button></div><div class="notice" style="margin-bottom:14px">新增教师时，请先在 Supabase → Authentication → Users 创建登录账号，再在这里绑定 User ID。教师密码不会保存在本网页。</div><table class="table"><thead><tr><th>教师</th><th>状态</th><th>工作台</th><th>可用等级</th><th>学员</th><th>操作</th></tr></thead><tbody>${db.teachers.map(t=>`<tr><td><b>${t.name}</b><br><span style="font-size:11px;color:var(--muted)">${t.id}</span></td><td>${t.active!==false?'<span class="tag">🟢 正常</span>':'<span class="tag" style="opacity:.65">🔴 已停用</span>'}</td><td>${t.logo} ${t.workspace}<br><span style="font-size:11px;color:var(--muted)">${t.subtitle}</span></td><td>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</td><td>${t.students.filter(s=>s.active!==false).length} / ${t.students.length} 人</td><td><div class="actions"><button class="mini" onclick="openAdminTeacherStudents('${t.id}')">查看学员</button><button class="mini" onclick="openTeacherModal('${t.id}')">编辑</button><button class="mini" onclick="teacherPreview('${t.id}')">预览</button><button class="mini" onclick="toggleTeacher('${t.id}')">${t.active!==false?'停用教师':'恢复教师'}</button></div></td></tr>`).join('')}</tbody></table></div>`;
   if(tab==='vocab') body=`<div id="adminVocabRoot"></div>`;
   if(tab==='sentences') body=`<div id="adminSentenceRoot"></div>`;
@@ -751,10 +756,7 @@ async function loadAdminVocab(){
     }
     return x.meaning||'';
   }
-  for(const lv of ADMIN_VOCAB_LEVELS){
-    const raw=await fetchJSONCached(VOCAB_URLS[lv],`admin_vocab_cache_${lv}`);
-    (raw.words||[]).map(normalizeEntry2).filter(w=>w.kanji&&w.kana).forEach(w=>rows.push({id:null,level:lv,kanji:w.kanji,kana:w.kana,meaning:w.meaning||'',example:w.example||'',exampleCN:w.exampleCN||'',source:'JLPT 原始',custom:false,active:true,hidden:false}));
-  }
+  // 不再读取 CDN / 内置 JLPT 原始词库。所有词汇均来自 Supabase 自定义词库。
   const {data,error}=await supabaseClient.from('yesyes_vocab_custom').select('*').order('created_at',{ascending:true});
   if(error)throw error;
   const customs=(data||[]).map(customVocabRow);
@@ -782,14 +784,14 @@ function renderAdminVocab(){
   const allChecked=items.length>0&&items.every(x=>adminVocabCache.selected.has(vocabRowKey(x)));
   const cards=ADMIN_VOCAB_LEVELS.map(lv=>`<div class="stat card"><b>${adminVocabCache.rows.filter(x=>x.level===lv).length.toLocaleString()}</b><span>${lv} 当前词汇</span></div>`).join('');
   root.innerHTML=`<div class="section card">
-    <div class="section-head"><div><h3>📚 词库管理</h3><p>这里可以查看 N5—N1 全部词汇。新增词汇会保存到 Supabase 云端，并加入学员练习。</p></div><button class="btn" onclick="openVocabImportModal()">＋ 新增词库 / 单词</button></div>
+    <div class="section-head"><div><h3>📚 词库管理</h3><p>这里管理你自己上传的 N5—N1 词库。当前已移除原内置 JLPT 词库，上传后即可加入学员练习。</p></div><div class="actions"><button class="btn soft" onclick="openVocabImportModal()">＋ 新增词库 / 单词</button><button class="btn soft" style="border-color:#b44b3e;color:#9b3c31" onclick="openVocabResetModal()">🧹 清空云端词库</button></div></div>
     <div class="grid4" style="margin-bottom:16px">${cards}</div>
     <div class="vocab-toolbar">
       <div class="field wide"><label>搜索单词 / 读音 / 中文</label><input id="vocabSearch" value="${escapeVocabHTML(adminVocabCache.search)}" placeholder="例如：賑やか / にぎやか / 热闹"></div>
       <div class="field"><label>等级</label><select id="vocabLevel"><option value="ALL">全部等级</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}" ${adminVocabCache.level===l?'selected':''}>${l}</option>`).join('')}</select></div>
       <button class="btn soft" onclick="adminVocabReload()">↻ 刷新词库</button><button class="btn soft" onclick="openVocabImportModal()">＋ 新增</button>
     </div>
-    <div class="bulk-selectbar"><input class="bulk-check" type="checkbox" ${allChecked?'checked':''} onchange="toggleVocabPageSelect(this.checked)"><span class="count">已选择 ${adminVocabCache.selected.size} 词</span><button class="mini" onclick="openBatchEditVocab()" ${adminVocabCache.selected.size?'':'disabled'}>✎ 批量编辑</button><button class="mini" onclick="batchDeleteVocab()" ${adminVocabCache.selected.size?'':'disabled'}>🗑 批量删除</button><button class="mini" onclick="clearVocabSelect()" ${adminVocabCache.selected.size?'':'disabled'}>清空选择</button><span class="vocab-status">勾选后可一次处理多条；原始 JLPT 词会以“覆盖/隐藏”方式处理。</span></div>
+    <div class="bulk-selectbar"><input class="bulk-check" type="checkbox" ${allChecked?'checked':''} onchange="toggleVocabPageSelect(this.checked)"><span class="count">已选择 ${adminVocabCache.selected.size} 词</span><button class="mini" onclick="openBatchEditVocab()" ${adminVocabCache.selected.size?'':'disabled'}>✎ 批量编辑</button><button class="mini" onclick="batchDeleteVocab()" ${adminVocabCache.selected.size?'':'disabled'}>🗑 批量删除</button><button class="mini" onclick="clearVocabSelect()" ${adminVocabCache.selected.size?'':'disabled'}>清空选择</button><span class="vocab-status">勾选后可一次处理多条；当前全部词汇均为你上传的云端词库。</span></div>
     <div class="vocab-status">共 ${total.toLocaleString()} 词 · 显示 ${total?start+1:0}-${Math.min(start+items.length,total)}</div>
     <div class="vocab-list" style="margin-top:10px"><table class="table"><thead><tr><th>选择</th><th>等级</th><th>日文</th><th>读音</th><th>中文</th><th>来源</th><th>操作</th></tr></thead><tbody>
     ${items.map(x=>{const k=vocabRowKey(x);return `<tr><td><input class="bulk-check" type="checkbox" ${adminVocabCache.selected.has(k)?'checked':''} onchange="toggleVocabSelect('${escapeVocabHTML(k)}',this.checked)"></td><td><span class="tag">${x.level}</span></td><td><b>${escapeVocabHTML(x.kanji)}</b></td><td>${escapeVocabHTML(x.kana)}</td><td>${escapeVocabHTML(x.meaning||'—')}</td><td>${x.custom?'<span class="tag">自定义</span>':'<span class="tag">JLPT 原始</span>'}</td><td><div class="actions">${x.custom?`<button class="mini" onclick="openEditVocab('${x.id}')">编辑</button><button class="mini" onclick="deleteCustomVocab('${x.id}')">🗑 删除</button>`:`<button class="mini" onclick="openEditBaseVocabEncoded('${encodeURIComponent(x.level)}','${encodeURIComponent(x.kanji)}','${encodeURIComponent(x.kana)}','${encodeURIComponent(x.meaning||'')}','${encodeURIComponent(x.example||'')}','${encodeURIComponent(x.exampleCN||'')}')">编辑</button><button class="mini" onclick="hideBaseVocabEncoded('${encodeURIComponent(x.level)}','${encodeURIComponent(x.kanji)}','${encodeURIComponent(x.kana)}')">隐藏</button>`}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">没有找到词汇。</td></tr>'}
@@ -804,6 +806,62 @@ function adminVocabPage(d){adminVocabCache.page+=d;renderAdminVocab()}
 async function adminVocabReload(){
   const root=$id('adminVocabRoot');if(root)root.innerHTML='<div class="section card"><div class="empty">正在读取 N5—N1 全部词库…</div></div>';
   try{await loadAdminVocab();renderAdminVocab()}catch(e){if(root)root.innerHTML=`<div class="section card"><div class="notice">词库读取失败：${escapeVocabHTML(e.message||e)}<br>请确认已经在 Supabase 创建 <b>yesyes_vocab_custom</b> 表。</div></div>`}
+}
+
+async function openVocabResetModal(){
+  const root=$id('modal');
+  const box=$id('modalBox');
+  if(!root||!box)return;
+  try{
+    const {data,error}=await supabaseClient.from('yesyes_vocab_custom').select('id,level,is_active,is_base_hidden');
+    if(error)throw error;
+    const rows=data||[];
+    const stats={N5:0,N4:0,N3:0,N2:0,N1:0};
+    rows.forEach(x=>{if(stats[x.level]!==undefined)stats[x.level]++;});
+    const summary=ADMIN_VOCAB_LEVELS.map(l=>`${l} ${stats[l]||0}`).join(' · ');
+    root.classList.remove('hidden');
+    box.innerHTML=`<div class="modalhead"><h3>🧹 清空当前云端词库</h3><button type="button" class="x" id="closeVocabReset">×</button></div>
+      <div class="notice">这是一次<strong>彻底清空</strong>操作：会删除 <b>yesyes_vocab_custom</b> 表里的全部词库记录，包括当前词、历史停用词和隐藏记录。<br><br>当前云端共 <b>${rows.length}</b> 条：${escapeVocabHTML(summary)}。</div>
+      <div class="notice" style="margin-top:10px">不会删除学员、教师、班级、学习记录或句库。<br>⚠️ 清空后建议重新从 Excel 导入一次干净词库；这是为了结束之前多轮测试留下的历史数据干扰。</div>
+      <div class="field" style="margin-top:12px"><label>请输入 DELETE 确认</label><input id="vocabResetConfirm" placeholder="输入 DELETE 才能继续"></div>
+      <button type="button" class="btn full" id="doVocabReset" style="border-color:#b44b3e">确认彻底清空词库</button>`;
+    $id('closeVocabReset').addEventListener('click',closeModal);
+    $id('doVocabReset').addEventListener('click',()=>performVocabReset(rows.length));
+  }catch(e){alert('读取云端词库失败：'+(e.message||e));}
+}
+async function performVocabReset(expectedCount){
+  const input=$id('vocabResetConfirm');
+  const btn=$id('doVocabReset');
+  if((input?.value||'').trim()!=='DELETE')return alert('请输入 DELETE 才能执行清空。');
+  if(!confirm(`最后确认：删除云端词库中的全部 ${expectedCount} 条记录？\n\n此操作不可恢复，但不会影响学员/教师/学习记录/句库。`))return;
+  if(btn){btn.disabled=true;btn.textContent='正在清空，请稍候…';}
+  try{
+    const {data,error}=await supabaseClient.from('yesyes_vocab_custom').select('id');
+    if(error)throw error;
+    const ids=(data||[]).map(x=>x.id).filter(Boolean);
+    const BATCH=50;
+    let done=0;
+    for(let i=0;i<ids.length;i+=BATCH){
+      const batch=ids.slice(i,i+BATCH);
+      const {error:delError}=await supabaseClient.from('yesyes_vocab_custom').delete().in('id',batch);
+      if(delError)throw delError;
+      done+=batch.length;
+      if(btn)btn.textContent=`正在清空，请稍候… ${done}/${ids.length}`;
+    }
+    clearVocabLastBatch();
+    window._vocabImportRows=[];
+    window._vocabDuplicateItems=[];
+    window._vocabHistoricalItems=[];
+    window._vocabDuplicateConfirmed=false;
+    window._vocabDuplicateBulkDecision=null;
+    closeModal();
+    await adminVocabReload();
+    alert(`云端词库已清空。共删除 ${done} 条记录。现在可以从干净状态重新导入 Excel。`);
+  }catch(e){
+    console.error(e);
+    if(btn){btn.disabled=false;btn.textContent='重新尝试清空';}
+    alert('清空失败：'+(e.message||e));
+  }
 }
 
 async function hideBaseVocab(level,word,reading){
@@ -872,38 +930,465 @@ function renderVocabImportBody(){
   const mode=$id('vImportMode').value;
   $id('vImportBody').innerHTML=mode==='manual'?`<div class="field"><label>等级</label><select id="vm_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div>
   <div class="field"><label>日文单词</label><input id="vm_word" placeholder="例如 賑やか"></div><div class="field"><label>读音</label><input id="vm_reading" placeholder="例如 にぎやか"></div><div class="field"><label>中文意思</label><input id="vm_meaning" placeholder="例如 热闹"></div><div class="field"><label>例句（可选）</label><input id="vm_example"></div><div class="field"><label>例句中文（可选）</label><input id="vm_example_cn"></div><button class="btn full" onclick="saveManualVocab()">保存到云端词库</button>`:
-  `<div class="field"><label>选择文件</label><input id="vFile" type="file" accept=".xlsx,.xls,.csv,.txt,.json"></div><div class="notice">支持 Excel / CSV / JSON / TXT。推荐 Excel 第一行使用：<b>等级｜日文｜假名｜中文意思｜例句｜例句中文</b>。如果没有“等级”列，会使用下面选择的默认等级。</div><div class="field"><label>默认等级</label><select id="vf_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div id="vFilePreview" class="vocab-preview hidden"></div><button class="btn full" onclick="importVocabFile()">📥 批量导入</button>`;
+  `<div class="field"><label>选择文件</label><input id="vFile" type="file" accept=".xlsx,.xls,.csv,.txt,.json"></div><div class="notice">支持 Excel / CSV / JSON / TXT。推荐 Excel 第一行使用：<b>等级｜日文｜假名｜中文意思｜例句｜例句中文</b>。<br>💡 <b>推荐选择「自动识别」</b>：只读取 Excel 每一行的「等级 / 推荐级别」列。<b>不会使用文件名判断等级</b>，文件名叫什么都不会影响分级；只有某一行没有等级时，才会使用你手动选择的默认等级；Excel 中重复出现的表头、章节标题和空白分隔行会自动跳过。</div><div class="field"><label>默认等级</label><select id="vf_level"><option value="AUTO">✨ 按 Excel 每行等级识别（推荐）</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}">${l}</option>`).join('')}</select></div><div id="vFilePreview" class="vocab-preview hidden"></div><button class="btn full" onclick="importVocabFile()">📥 批量导入</button><button type="button" class="mini full" style="margin-top:8px" onclick="openVocabRollback()">↩️ 撤销最近一次导入</button>`;
   if(mode==='file')$id('vFile').onchange=previewVocabFile;
 }
-function pickVocabField(o,names){for(const n of names){if(o[n]!=null&&String(o[n]).trim()!=='')return String(o[n]).trim()}return ''}
-function parseVocabRows(raw,defaultLevel){
+function normalizeVocabHeader(v){
+  return String(v??'').replace(/^\uFEFF/,'').trim().toLowerCase().replace(/[\s_\-—:：()（）【】\[\]]/g,'');
+}
+function pickVocabField(o,names){
+  const keys=Object.keys(o||{});
+  const wanted=names.map(normalizeVocabHeader);
+  for(const n of names){if(o[n]!=null&&String(o[n]).trim()!=='')return String(o[n]).trim()}
+  for(const k of keys){
+    const nk=normalizeVocabHeader(k);
+    if(wanted.includes(nk) && o[k]!=null && String(o[k]).trim()!=='')return String(o[k]).trim();
+  }
+  return '';
+}
+function normalizeVocabLevel(value,defaultLevel='AUTO'){
+  const s=String(value??'').trim().toUpperCase().replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0));
+  if(!s)return defaultLevel==='AUTO'?'':defaultLevel;
+  const m=s.match(/(?:JLPT\s*)?N\s*([1-5])(?:級|级)?/) || s.match(/(?:^|[^0-9])([1-5])(?:級|级)(?:$|[^0-9])/);
+  if(m)return `N${m[1]}`;
+  if(/^[1-5]$/.test(s))return `N${s}`;
+  return ADMIN_VOCAB_LEVELS.includes(s)?s:(defaultLevel==='AUTO'?'':defaultLevel);
+}
+function vocabImportKey(x){return `${x.level}|${x.word}|${x.reading}`}
+function isVocabNonDataRow(o){
+  const vals=Object.values(o||{}).map(v=>String(v??'').trim()).filter(Boolean);
+  if(!vals.length)return true;
+  const levelRaw=pickVocabField(o,['等级','级别','推荐级别','推荐等级','JLPT等级','JLPT','level','Level','jlpt']);
+  const wordRaw=pickVocabField(o,['日文','日文单词','单词','词语','word','kanji']);
+  const readingRaw=pickVocabField(o,['假名','读音','日文读音','reading','kana']);
+  const levelText=String(levelRaw??'').trim();
+  const wordText=String(wordRaw??'').trim();
+  const readingText=String(readingRaw??'').trim();
+  // 忽略 Excel 中常见的二次表头、章节标题和空白分隔行。
+  if(/^(推荐级别|等级|级别|JLPT等级|JLPT)$/i.test(levelText) && /^(单词|惯用语|日文|日文单词)$/i.test(wordText))return true;
+  if(/^(——|--|—|-|＿|_)/.test(levelText) && !readingText)return true;
+  if(/^惯用语[・\s_-]*(固定搭配|固定用法)?$/.test(wordText) && /^(假名|读音)?$/.test(readingText))return true;
+  return false;
+}
+function parseVocabRows(raw,defaultLevel='AUTO'){
   const arr=Array.isArray(raw)?raw:(raw&&Array.isArray(raw.words)?raw.words:[]);
-  return arr.map(o=>({level:pickVocabField(o,['等级','级别','level','Level'])||defaultLevel,word:pickVocabField(o,['日文','单词','词语','word','kanji']),reading:pickVocabField(o,['假名','读音','reading','kana']),meaning:pickVocabField(o,['中文意思','中文','释义','meaning','translation_cn','cn']),example:pickVocabField(o,['例句','example']),example_cn:pickVocabField(o,['例句中文','example_cn','exampleCN'])})).filter(x=>ADMIN_VOCAB_LEVELS.includes(x.level)&&x.word&&x.reading);
+  return arr.filter(o=>!isVocabNonDataRow(o)).map(o=>({
+    level:normalizeVocabLevel(pickVocabField(o,['等级','级别','推荐级别','推荐等级','JLPT等级','JLPT','level','Level','jlpt']),defaultLevel),
+    word:pickVocabField(o,['日文','日文单词','单词','词语','word','kanji']),
+    reading:pickVocabField(o,['假名','读音','日文读音','reading','kana']),
+    meaning:pickVocabField(o,['中文意思','中文释义','中文','释义','meaning','translation_cn','cn']),
+    example:pickVocabField(o,['例句','日语例句','example']),
+    example_cn:pickVocabField(o,['例句中文','例句中文翻译','例句翻译','中文例句','example_cn','exampleCN'])
+  })).filter(x=>x.word&&x.reading);
+}
+function applyAutoVocabLevels(rows,file,defaultLevel){
+  // 重要：Excel 行内等级永远优先；本函数绝不使用文件名推断等级。
+  // 只有用户明确选择了具体默认等级时，才给“缺少等级”的行补上默认等级。
+  const fallback=defaultLevel!=='AUTO'?normalizeVocabLevel(defaultLevel,''):'';
+  return rows.map(x=>x.level?x:{...x,level:fallback});
 }
 async function readVocabFile(file,defaultLevel){
   const ext=file.name.split('.').pop().toLowerCase();
-  if(ext==='json')return parseVocabRows(JSON.parse(await file.text()),defaultLevel);
-  if(['xlsx','xls','csv'].includes(ext)){
+  let rows=[];
+  let detectedHeaders=[];
+  if(ext==='json'){
+    rows=parseVocabRows(JSON.parse(await file.text()),'');
+  }else if(['xlsx','xls','csv'].includes(ext)){
     if(!window.XLSX)throw new Error('Excel 解析组件尚未加载，请刷新页面后重试');
-    const data=await file.arrayBuffer();const wb=XLSX.read(data,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];return parseVocabRows(XLSX.utils.sheet_to_json(ws,{defval:''}),defaultLevel);
+    const data=await file.arrayBuffer();
+    const wb=XLSX.read(data,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rawRows=XLSX.utils.sheet_to_json(ws,{defval:''});
+    detectedHeaders=rawRows.length?Object.keys(rawRows[0]):[];
+    rows=parseVocabRows(rawRows,'');
+  }else{
+    const text=await file.text();
+    const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return [];
+    const delim=lines[0].includes('\t')?'\t':',';const headers=lines[0].split(delim).map(x=>x.trim());
+    detectedHeaders=headers;
+    rows=parseVocabRows(lines.slice(1).map(line=>{const cells=line.split(delim),o={};headers.forEach((h,i)=>o[h]=cells[i]??'');return o}), '');
   }
-  const text=await file.text();
-  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return [];
-  const delim=lines[0].includes('\t')?'\t':',';const headers=lines[0].split(delim).map(x=>x.trim());
-  return parseVocabRows(lines.slice(1).map(line=>{const cells=line.split(delim),o={};headers.forEach((h,i)=>o[h]=cells[i]??'');return o}),defaultLevel);
+  const out=applyAutoVocabLevels(rows,file,defaultLevel);
+  const missing=out.map((x,i)=>({x,i:i+2})).filter(o=>!ADMIN_VOCAB_LEVELS.includes(o.x.level));
+  if(missing.length){
+    const sample=missing.slice(0,12).map(o=>`第${o.i}行「${o.x.word||'（无单词）'}」`).join('、');
+    const manual=defaultLevel!=='AUTO'?`当前默认等级为 ${defaultLevel}，但仍有数据无法识别。`:'请保持“自动识别”，并在 Excel 每一行填写 N5/N4/N3/N2/N1；也可以手动选择一个默认等级，只给缺少等级的行使用。';
+    throw new Error(`有 ${missing.length} 条词没有识别到 JLPT 等级。${manual}示例：${sample}。<b>系统不会使用文件名来猜测等级。</b>`);
+  }
+  return out;
 }
 async function previewVocabFile(){
   const file=$id('vFile').files?.[0],box=$id('vFilePreview');if(!file||!box)return;
-  try{const rows=await readVocabFile(file,$id('vf_level').value);window._vocabImportRows=rows;box.classList.remove('hidden');box.innerHTML=`<b>识别到 ${rows.length} 条</b><table class="table"><thead><tr><th>等级</th><th>日文</th><th>读音</th><th>中文</th></tr></thead><tbody>${rows.slice(0,10).map(x=>`<tr><td>${x.level}</td><td>${escapeVocabHTML(x.word)}</td><td>${escapeVocabHTML(x.reading)}</td><td>${escapeVocabHTML(x.meaning)}</td></tr>`).join('')}</tbody></table>${rows.length>10?'<div class="vocab-status">这里只预览前 10 条，导入会处理全部数据。</div>':''}`}catch(e){window._vocabImportRows=[];box.classList.remove('hidden');box.innerHTML=`<div class="notice">文件解析失败：${escapeVocabHTML(e.message||e)}</div>`}
+  try{
+    const rows=await readVocabFile(file,$id('vf_level').value);
+    window._vocabImportRows=rows;
+    window._vocabDuplicateDecisions={};
+    window._vocabDuplicateBulkDecision=null;
+    box.classList.remove('hidden');
+    const seen=new Map(),internal=[];
+    rows.forEach((x,i)=>{const k=vocabImportKey(x);if(seen.has(k))internal.push({row:x,index:i,first:seen.get(k)});else seen.set(k,i)});
+    const levelCount=ADMIN_VOCAB_LEVELS.map(lv=>`${lv} ${rows.filter(x=>x.level===lv).length}`).filter(x=>!x.endsWith(' 0')).join(' · ');
+    const noExampleCN=rows.filter(x=>x.example&&!x.example_cn).length;
+    const gradeHint=rows.length&&rows.filter(x=>x.level).length===rows.length?'🟢 已读取每行等级':'🟡 有部分行使用了你选择的默认等级';
+    box.innerHTML=`<b>识别到 ${rows.length} 条</b>${levelCount?`<div class="vocab-status" style="margin-top:6px">📊 等级分布：<b>${escapeVocabHTML(levelCount)}</b></div>`:''}<div class="vocab-status" style="margin-top:6px">${gradeHint}</div>
+    <div class="vocab-status" style="margin-top:6px">📄 文件：${escapeVocabHTML(file.name)} · 只读取 Excel 每行的「等级 / 推荐级别」；<b>不会读取文件名作为等级依据</b>。</div>
+    ${internal.length?`<div class="notice" style="margin-top:10px">⚠️ 本次文件内部发现 <b>${internal.length}</b> 条重复记录。导入时将自动只保留最后一条。</div>`:''}
+    ${noExampleCN?`<div class="notice" style="margin-top:10px">ℹ️ 有 <b>${noExampleCN}</b> 条词有日语例句，但没有读取到「例句中文」。请检查 Excel 表头是否为「例句中文」。</div>`:''}
+    <div id="vocabDupStatus" class="vocab-status" style="margin-top:8px">正在检查与云端词库的重复项…</div>
+    <table class="table" style="margin-top:8px"><thead><tr><th>等级</th><th>日文</th><th>读音</th><th>中文</th><th>例句中文</th></tr></thead><tbody>${rows.slice(0,10).map(x=>`<tr><td><span class="tag">${escapeVocabHTML(x.level)}</span></td><td>${escapeVocabHTML(x.word)}</td><td>${escapeVocabHTML(x.reading)}</td><td>${escapeVocabHTML(x.meaning)}</td><td>${escapeVocabHTML(x.example_cn||'—')}</td></tr>`).join('')}</tbody></table>${rows.length>10?'<div class="vocab-status">这里只预览前 10 条，导入会处理全部数据。</div>':''}`;
+    await checkVocabDuplicates(rows);
+  }catch(e){window._vocabImportRows=[];box.classList.remove('hidden');box.innerHTML=`<div class="notice">文件解析失败：${escapeVocabHTML(e.message||e)}</div>`}
 }
+async function checkVocabDuplicates(rows){
+  const status=$id('vocabDupStatus');
+  try{
+    const levels=[...new Set(rows.map(x=>x.level))];
+    // 读取历史记录是为了识别“以前停用/隐藏过、当前页面看不到”的词。
+    // 只有 is_active=true 且 is_base_hidden=false 的记录才算“当前词库重复”。
+    const {data,error}=await supabaseClient.from('yesyes_vocab_custom').select('id,level,word,reading,meaning,example,example_cn,is_active,is_base_hidden').in('level',levels);
+    if(error)throw error;
+    const activeCloud=new Map();
+    const historicalCloud=new Map();
+    (data||[]).forEach(x=>{
+      const k=`${x.level}|${x.word}|${x.reading}`;
+      // 与词库页面保持完全一致：只有“明确停用(false)”或“明确隐藏(true)”才算历史记录。
+      // 旧数据如果 is_active 为 NULL，也应视为当前可用词，不能误判成“新词”再 INSERT，
+      // 否则会触发数据库唯一约束 duplicate key。
+      const isCurrent=x.is_active!==false && x.is_base_hidden!==true;
+      if(isCurrent){
+        activeCloud.set(k,x);
+      }else if(!activeCloud.has(k) && !historicalCloud.has(k)){
+        historicalCloud.set(k,x);
+      }
+    });
+    const uniqueMap=new Map();rows.forEach((x,i)=>uniqueMap.set(`${x.level}|${x.word}|${x.reading}`,{...x,_lastIndex:i}));
+    const dups=[];
+    const historical=[];
+    uniqueMap.forEach((x,k)=>{
+      const old=activeCloud.get(k);
+      if(old) dups.push({key:k,newRow:x,oldRow:old,decision:'keep'});
+      else {
+        const oldHistory=historicalCloud.get(k);
+        if(oldHistory) historical.push({key:k,newRow:x,oldRow:oldHistory});
+      }
+    });
+    window._vocabDuplicateItems=dups;
+    window._vocabHistoricalItems=historical;
+    const internalKeys=new Set();
+    rows.forEach((x,i)=>{const k=vocabImportKey(x); if(i!==uniqueMap.get(k)._lastIndex) internalKeys.add(k);});
+    window._vocabImportDiagnostics={total:rows.length,unique:uniqueMap.size,activeDuplicate:dups.length,historical:historical.length,internal:internalKeys.size};
+    const parts=[`📦 本次 ${rows.length} 条`,`🆕 新词 ${Math.max(0,uniqueMap.size-dups.length-historical.length)}`,`🔄 当前词库重复 ${dups.length}`,`♻️ 历史停用/隐藏 ${historical.length}`,`📄 文件内部重复 ${internalKeys.size}`];
+    if(!dups.length && !historical.length){
+      status.innerHTML=`🟢 ${parts.join(' · ')}<br><span style="font-size:12px">没有需要处理的云端旧词，可以直接导入。</span>`;
+      return;
+    }
+    status.innerHTML=`🟡 ${parts.join(' · ')}<br><button class="mini" style="margin-top:8px" onclick="openVocabDuplicateModal()">查看并选择处理方式</button>`;
+  }catch(e){status.innerHTML=`<span style="color:#c2185b">重复检测失败：${escapeVocabHTML(e.message||e)}</span>`}
+}
+function renderVocabDuplicateModal(){
+  const items=window._vocabDuplicateItems||[];
+  const historical=window._vocabHistoricalItems||[];
+  if(!items.length && !historical.length)return;
+  el('modal').classList.remove('hidden');
+  const historicalHtml=historical.length?`<div class="notice" style="margin-top:12px">♻️ <b>历史停用/隐藏词：${historical.length} 条</b><br><span style="font-size:12px">这些记录曾经存在于云端，但当前词库页面不会显示它们。本次导入会直接恢复为正常词，并使用本次 Excel 内容；它们不计入“重复词”。</span></div><div class="bulk-edit-list" style="max-height:260px">${historical.slice(0,100).map((x,i)=>`<div class="bulk-edit-row"><div class="bulk-edit-title">♻️ ${i+1}. ${escapeVocabHTML(x.newRow.word)} <span class="tag">${x.newRow.level}</span> <span style="font-size:11px;color:var(--muted)">${escapeVocabHTML(x.newRow.reading)}</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><div class="vocab-status">历史记录（当前不可见）</div><div>${escapeVocabHTML(x.oldRow.meaning||'—')}</div>${x.oldRow.example?`<div class="vocab-status" style="margin-top:6px">例句：${escapeVocabHTML(x.oldRow.example)}</div>`:''}${x.oldRow.example_cn?`<div class="vocab-status" style="margin-top:4px">例句中文：${escapeVocabHTML(x.oldRow.example_cn)}</div>`:''}</div><div><div class="vocab-status">本次上传</div><div>${escapeVocabHTML(x.newRow.meaning||'—')}</div>${x.newRow.example?`<div class="vocab-status" style="margin-top:6px">例句：${escapeVocabHTML(x.newRow.example)}</div>`:''}${x.newRow.example_cn?`<div class="vocab-status" style="margin-top:4px">例句中文：${escapeVocabHTML(x.newRow.example_cn)}</div>`:''}</div></div><div class="vocab-status" style="margin-top:8px">导入时将恢复此词并使用本次上传内容。</div></div>`).join('')}${historical.length>100?`<div class="vocab-status">历史记录较多，仅展示前 100 条，其余会同样自动恢复。</div>`:''}</div>`:'';
+  const duplicateHtml=items.length?`<div class="notice" style="margin-top:12px">🔄 <b>当前词库重复：${items.length} 条</b><br><span style="font-size:12px">只有当前真正显示/可用的词才会进入这里。请选择覆盖或保留。</span></div><div class="actions" style="margin:12px 0"><button type="button" class="mini" id="dupAllOverwrite" onclick="setAllVocabDuplicateDecision('overwrite')">全部覆盖</button><button type="button" class="mini" id="dupAllKeep" onclick="setAllVocabDuplicateDecision('keep')">全部保留原词</button></div><div class="bulk-edit-list">${items.map((x,i)=>`<div class="bulk-edit-row"><div class="bulk-edit-title">${i+1}. ${escapeVocabHTML(x.newRow.word)} <span class="tag">${x.newRow.level}</span> <span style="font-size:11px;color:var(--muted)">${escapeVocabHTML(x.newRow.reading)}</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><div class="vocab-status">原词库</div><div>${escapeVocabHTML(x.oldRow.meaning||'—')}</div>${x.oldRow.example?`<div class="vocab-status" style="margin-top:6px">例句：${escapeVocabHTML(x.oldRow.example)}</div>`:''}${x.oldRow.example_cn?`<div class="vocab-status" style="margin-top:4px">例句中文：${escapeVocabHTML(x.oldRow.example_cn)}</div>`:''}</div><div><div class="vocab-status">本次上传</div><div>${escapeVocabHTML(x.newRow.meaning||'—')}</div>${x.newRow.example?`<div class="vocab-status" style="margin-top:6px">例句：${escapeVocabHTML(x.newRow.example)}</div>`:''}${x.newRow.example_cn?`<div class="vocab-status" style="margin-top:4px">例句中文：${escapeVocabHTML(x.newRow.example_cn)}</div>`:''}</div></div><div class="actions" style="margin-top:10px"><button type="button" class="mini ${x.decision==='overwrite'?'on':''}" data-dup-action="overwrite" data-dup-index="${i}" onclick="setVocabDuplicateDecision(${i},'overwrite')">覆盖</button><button type="button" class="mini ${x.decision==='keep'?'on':''}" data-dup-action="keep" data-dup-index="${i}" onclick="setVocabDuplicateDecision(${i},'keep')">保留原词</button></div></div>`).join('')}</div>`:'';
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>🟡 导入前数据诊断</h3><button type="button" class="x" id="closeDupModal">×</button></div><div class="notice">系统现在只把 <b>当前可用词</b> 算作“重复”。以前停用/隐藏、所以你在词库页面看不到的记录会单独列为“历史停用/隐藏词”，不会再伪装成重复词。</div>${duplicateHtml}${historicalHtml}<div id="dupImportStatus" class="vocab-status" style="margin-top:10px"></div><button type="button" class="btn full" id="confirmVocabImportBtn" onclick="confirmVocabDuplicateChoices()">确认选择并继续导入</button>`;
+  $id('closeDupModal').addEventListener('click',closeModal);
+  $id('dupAllOverwrite')?.addEventListener('click',()=>setAllVocabDuplicateDecision('overwrite'));
+  $id('dupAllKeep')?.addEventListener('click',()=>setAllVocabDuplicateDecision('keep'));
+  el('modalBox').querySelectorAll('[data-dup-action]').forEach(btn=>btn.addEventListener('click',()=>setVocabDuplicateDecision(Number(btn.dataset.dupIndex),btn.dataset.dupAction)));
+  updateVocabDuplicateSummary();
+}
+function openVocabDuplicateModal(){renderVocabDuplicateModal()}
+function updateVocabDuplicateSummary(){
+  const items=window._vocabDuplicateItems||[];
+  const overwrite=items.filter(x=>x.decision==='overwrite').length;
+  const keep=items.length-overwrite;
+  const status=$id('dupImportStatus');
+  if(status)status.innerHTML=`当前选择：<b style="color:var(--accent,#6aa536)">覆盖 ${overwrite}</b> · <b>保留 ${keep}</b>。确认后将严格按这个选择写入。`;
+}
+function setVocabDuplicateDecision(i,d){
+  const items=window._vocabDuplicateItems||[];
+  if(!items[i])return;
+  window._vocabDuplicateBulkDecision=null;
+  items[i].decision=d;
+  const box=el('modalBox');
+  if(!box)return;
+  const a=box.querySelector(`[data-dup-index="${i}"][data-dup-action="overwrite"]`);
+  const b=box.querySelector(`[data-dup-index="${i}"][data-dup-action="keep"]`);
+  if(a)a.classList.toggle('on',d==='overwrite');
+  if(b)b.classList.toggle('on',d==='keep');
+  box.querySelector('#dupAllOverwrite')?.classList.remove('on');
+  box.querySelector('#dupAllKeep')?.classList.remove('on');
+  updateVocabDuplicateSummary();
+}
+function setAllVocabDuplicateDecision(d){
+  window._vocabDuplicateBulkDecision=d;
+  (window._vocabDuplicateItems||[]).forEach(x=>x.decision=d);
+  const box=el('modalBox');
+  if(!box)return;
+  box.querySelectorAll('[data-dup-action]').forEach(btn=>btn.classList.toggle('on',btn.dataset.dupAction===d));
+  const top=box.querySelector('#dupAllOverwrite');
+  const keep=box.querySelector('#dupAllKeep');
+  if(top)top.classList.toggle('on',d==='overwrite');
+  if(keep)keep.classList.toggle('on',d==='keep');
+  const status=$id('dupImportStatus');
+  if(status)status.innerHTML=d==='overwrite'
+    ? `🟢 已选择 <b>全部覆盖</b>：将覆盖 <b>${(window._vocabDuplicateItems||[]).length}</b> 个重复词。<br><span style="font-size:12px">确认后系统会逐条执行 UPDATE，不会把它们算成“保留原词”。</span>`
+    : `🟢 已选择 <b>全部保留原词</b>：将保留 <b>${(window._vocabDuplicateItems||[]).length}</b> 个重复词。`;
+}
+function setVocabImportStatus(html){
+  const a=$id('dupImportStatus');
+  const b=$id('vocabImportProgress');
+  if(a)a.innerHTML=html;
+  if(b)b.innerHTML=html;
+}
+function renderVocabImportProgress(done,total,extra=''){
+  const pct=total?Math.min(100,Math.round(done/total*100)):100;
+  const text=`正在写入云端词库：<b>${done}</b> / ${total} 条（${pct}%）${extra?`<br><span style="font-size:12px">${extra}</span>`:''}`;
+  const status=$id('dupImportStatus');
+  if(status)status.innerHTML=`<div style="margin-bottom:8px">${text}</div><div style="height:12px;border-radius:999px;background:#eee;border:2px solid #5b4a43;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--accent,#6aa536);transition:width .2s"></div></div>`;
+}
+async function confirmVocabDuplicateChoices(){
+  const btn=$id('confirmVocabImportBtn');
+  if(btn){btn.disabled=true;btn.textContent='正在导入，请稍候…';}
+  const status=$id('dupImportStatus');
+  if(status)status.innerHTML='⏳ 正在准备写入云端词库，请不要关闭窗口…';
+  try{
+    window._vocabDuplicateConfirmed=true;
+    await importVocabFile();
+  }finally{
+    if(btn && document.body.contains(btn) && !$id('dupImportStatus')?.dataset?.done){btn.disabled=false;btn.textContent='确认选择并继续导入';}
+  }
+}
+function showVocabImportResult(result){
+  const box=$id('modalBox');
+  if(!box)return;
+  const ls=result.levelStats||{};
+  const levelHtml=ADMIN_VOCAB_LEVELS.map(lv=>{const x=ls[lv]||{added:0,overwritten:0,failed:0};return `<div class="bulk-edit-row"><b>${lv}</b><div>新增 ${x.added||0} · 覆盖 ${x.overwritten||0} · 失败 ${x.failed||0}</div></div>`}).join('');
+  const failHtml=(result.failedRows||[]).slice(0,12).map(x=>`<div style="margin-top:6px">${escapeVocabHTML(x.row?.level||'')} · ${escapeVocabHTML(x.row?.word||'')}：${escapeVocabHTML(x.error||'')}</div>`).join('');
+  box.innerHTML=`<div class="modalhead"><h3>🎉 词库导入${result.failed?'部分完成':'完成'}</h3><button type="button" class="x" id="closeImportResult">×</button></div><div class="notice">本次上传处理结果如下。系统按 Excel 每一行的等级写入，未使用文件名判断等级。</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:16px 0"><div class="bulk-edit-row"><b style="font-size:24px">${result.added}</b><div>新增</div></div><div class="bulk-edit-row"><b style="font-size:24px">${result.overwritten}</b><div>覆盖</div></div><div class="bulk-edit-row"><b style="font-size:24px">${result.kept}</b><div>保留原词</div></div><div class="bulk-edit-row"><b style="font-size:24px">${result.restored||0}</b><div>恢复历史词</div></div><div class="bulk-edit-row"><b style="font-size:24px">${result.internal}</b><div>文件内部重复</div></div></div><div class="notice">成功写入 <b>${result.written}</b> 条${result.failed?`，失败 <b>${result.failed}</b> 条。`: '，没有失败。'}</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px">${levelHtml}</div>${result.failed?`<div class="notice" style="margin-top:12px">⚠️ 失败明细（最多显示 12 条）：${failHtml}</div>`:''}<button type="button" class="btn full" id="closeImportResultBtn">完成并刷新词库</button>`;
+  $id('closeImportResult').addEventListener('click',async()=>{adminVocabCache.level='ALL';closeModal();await adminVocabReload()});
+  $id('closeImportResultBtn').addEventListener('click',async()=>{adminVocabCache.level='ALL';closeModal();await adminVocabReload()});
+}
+
 async function importVocabFile(){
-  const file=$id('vFile').files?.[0];if(!file)return alert('请选择文件');
-  try{const rows=window._vocabImportRows?.length?window._vocabImportRows:await readVocabFile(file,$id('vf_level').value);if(!rows.length)return alert('没有识别到有效词汇。');
-    const payload=rows.map(x=>({level:x.level,word:x.word,reading:x.reading,meaning:x.meaning||'',example:x.example||'',example_cn:x.example_cn||'',source:'管理员导入',is_active:true,is_base_hidden:false}));
-    const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert(payload,{onConflict:'level,word,reading'});if(error)throw error;
-    alert(`成功导入 ${payload.length} 条词汇。`);closeModal();await adminVocabReload();
-  }catch(e){alert('导入失败：'+(e.message||e))}
+  const file=$id('vFile')?.files?.[0];
+  let rows=window._vocabImportRows?.length?window._vocabImportRows:null;
+  if(!rows){
+    if(!file)return alert('请先选择要导入的词库文件');
+    try{rows=await readVocabFile(file,$id('vf_level')?.value||'AUTO');window._vocabImportRows=rows;}
+    catch(e){return alert('文件解析失败：'+(e.message||e));}
+  }
+  if(!rows.length)return alert('没有识别到可导入的词汇。请检查 Excel 的列名和内容。');
+
+  const dupItems=window._vocabDuplicateItems||[];
+  if(dupItems.length && !window._vocabDuplicateConfirmed){renderVocabDuplicateModal();return;}
+
+  const status=$id('dupImportStatus');
+  const btn=$id('confirmVocabImportBtn');
+  if(btn){btn.disabled=true;btn.textContent='正在导入，请稍候…';}
+  setVocabImportStatus('⏳ 正在整理本次导入，系统会按 Excel 每行等级写入…');
+
+  try{
+    // 1) 同一 Excel 内重复：以最后一条为准。
+    const uniqueMap=new Map();
+    const internalKeys=new Set();
+    rows.forEach((x,i)=>{
+      const key=vocabImportKey(x);
+      if(uniqueMap.has(key))internalKeys.add(key);
+      uniqueMap.set(key,{...x,_lastIndex:i});
+    });
+    const uniqueRows=[...uniqueMap.entries()].map(([key,row])=>({key,row}));
+
+    // 2) 只按用户选择决定“当前重复词”是否写入；历史停用词始终恢复。
+    const dupMap=new Map(dupItems.map(x=>[x.key,x]));
+    const historicalMap=new Map((window._vocabHistoricalItems||[]).map(x=>[x.key,x]));
+    const bulkDecision=window._vocabDuplicateBulkDecision;
+    const toWrite=[];
+    let kept=0,overwritten=0,added=0,restored=0;
+    uniqueRows.forEach(({key,row})=>{
+      const dup=dupMap.get(key);
+      const history=historicalMap.get(key);
+      if(dup){
+        const decision=bulkDecision||dup.decision||'keep';
+        if(decision==='overwrite'){overwritten++;toWrite.push({key,row,mode:'overwrite'});}else kept++;
+      }else if(history){
+        restored++;toWrite.push({key,row,mode:'restore'});
+      }else{
+        added++;toWrite.push({key,row,mode:'insert'});
+      }
+    });
+
+    const levelStats={};
+    for(const lv of ADMIN_VOCAB_LEVELS)levelStats[lv]={added:0,overwritten:0,restored:0,failed:0};
+    const failedRows=[];
+    const writtenRows=[];
+    const total=toWrite.length;
+
+    if(!total){
+      showVocabImportResult({added,overwritten,kept,restored,internal:internalKeys.size,written:0,failed:0,levelStats,failedRows});
+      return;
+    }
+
+    /*
+     * 关键修复：不再“先判断再 INSERT/UPDATE”。
+     * Supabase 的唯一约束才是最终真相，直接使用同一个唯一键做 upsert。
+     * 这样即使旧数据的 is_active / is_base_hidden 为 NULL，或者重复检测遗漏，
+     * 也不会再触发 duplicate key。
+     *
+     * 注意：被用户选择“保留原词”的重复项根本不会进入 toWrite，因此不会被覆盖。
+     */
+    const payloads=toWrite.map(item=>({
+      ...item,
+      payload:{
+        level:item.row.level,
+        word:item.row.word,
+        reading:item.row.reading,
+        meaning:item.row.meaning||'',
+        example:item.row.example||'',
+        example_cn:item.row.example_cn||'',
+        source:'管理员导入',
+        is_active:true,
+        is_base_hidden:false
+      }
+    }));
+
+    // 分批 upsert，避免一次请求过大；每批仍以数据库唯一键 level+word+reading 为准。
+    const BATCH=50;
+    let processed=0;
+    for(let i=0;i<payloads.length;i+=BATCH){
+      const batch=payloads.slice(i,i+BATCH);
+      try{
+        const {data,error}=await supabaseClient
+          .from('yesyes_vocab_custom')
+          .upsert(batch.map(x=>x.payload),{onConflict:'level,word,reading',ignoreDuplicates:false})
+          .select('id,level,word,reading,meaning,example,example_cn,is_active,is_base_hidden');
+        if(error)throw error;
+
+        const returned=data||[];
+        const returnedMap=new Map(returned.map(x=>[vocabImportKey(x),x]));
+        for(const item of batch){
+          const stored=returnedMap.get(item.key);
+          if(!stored){
+            failedRows.push({row:item.row,error:'云端写入后未返回该词条，无法确认写入结果。'});
+            levelStats[item.row.level].failed++;
+            continue;
+          }
+          // 严格核对三元唯一键，防止等级串位。
+          if(stored.level!==item.row.level||stored.word!==item.row.word||stored.reading!==item.row.reading){
+            failedRows.push({row:item.row,error:`写入后校验不一致：Excel 为 ${item.row.level}「${item.row.word}」，数据库返回为 ${stored.level}「${stored.word}」`});
+            levelStats[item.row.level].failed++;
+            continue;
+          }
+          writtenRows.push(stored);
+          if(item.mode==='overwrite')levelStats[item.row.level].overwritten++;
+          else if(item.mode==='restore')levelStats[item.row.level].restored++;
+          else levelStats[item.row.level].added++;
+        }
+      }catch(batchError){
+        // 如果一整批失败，再逐条 upsert，保证能精确定位失败词，同时不让一条坏数据拖垮其他词。
+        for(const item of batch){
+          try{
+            const {data,error}=await supabaseClient
+              .from('yesyes_vocab_custom')
+              .upsert(item.payload,{onConflict:'level,word,reading',ignoreDuplicates:false})
+              .select('id,level,word,reading,meaning,example,example_cn,is_active,is_base_hidden')
+              .maybeSingle();
+            if(error)throw error;
+            if(!data||data.level!==item.row.level||data.word!==item.row.word||data.reading!==item.row.reading){
+              throw new Error('写入后校验失败');
+            }
+            writtenRows.push(data);
+            if(item.mode==='overwrite')levelStats[item.row.level].overwritten++;
+            else if(item.mode==='restore')levelStats[item.row.level].restored++;
+            else levelStats[item.row.level].added++;
+          }catch(oneError){
+            failedRows.push({row:item.row,error:oneError.message||String(oneError)});
+            levelStats[item.row.level].failed++;
+          }
+        }
+      }
+      processed=Math.min(i+BATCH+0,payloads.length);
+      renderVocabImportProgress(processed,total,`已完成 ${processed}/${total} 条；Excel 等级保持原样。`);
+    }
+
+    const failed=failedRows.length;
+    const addedOk=Object.values(levelStats).reduce((n,x)=>n+x.added,0);
+    const overwrittenOk=Object.values(levelStats).reduce((n,x)=>n+x.overwritten,0);
+    const restoredOk=Object.values(levelStats).reduce((n,x)=>n+x.restored,0);
+
+    // 记录真正成功的 key，用于撤销。覆盖前的旧值需要重新从重复诊断里取。
+    if(writtenRows.length){
+      const writtenKeySet=new Set(writtenRows.map(vocabImportKey));
+      const newKeys=toWrite.filter(x=>x.mode==='insert'&&writtenKeySet.has(x.key)).map(x=>x.key);
+      const overwrittenRows=toWrite.filter(x=>(x.mode==='overwrite'||x.mode==='restore')&&writtenKeySet.has(x.key)).map(x=>{
+        const d=dupMap.get(x.key)||historicalMap.get(x.key);return d?.oldRow||null;
+      }).filter(Boolean);
+      saveVocabLastBatch({
+        time:new Date().toLocaleString(),
+        added:addedOk,overwritten:overwrittenOk,kept,restored:restoredOk,internal:internalKeys.size,
+        newKeys,overwrittenRows,levelStats
+      });
+    }
+
+    showVocabImportResult({
+      added:addedOk,overwritten:overwrittenOk,kept,restored:restoredOk,
+      internal:internalKeys.size,written:writtenRows.length,failed,levelStats,failedRows
+    });
+  }catch(e){
+    console.error(e);
+    setVocabImportStatus(`<div class="notice">❌ 导入失败：${escapeVocabHTML(e.message||e)}<br>请检查 Supabase 表权限、网络连接后重试。</div>`);
+    if(btn){btn.disabled=false;btn.textContent='重新尝试导入';}
+  }finally{
+    window._vocabDuplicateConfirmed=false;
+    window._vocabHistoricalItems=[];
+  }
 }
+function saveVocabLastBatch(batch){
+  try{localStorage.setItem('yesyes_vocab_last_batch',JSON.stringify(batch));}catch(e){console.warn('无法保存导入批次记录',e)}
+}
+function loadVocabLastBatch(){
+  try{
+    const batch=JSON.parse(localStorage.getItem('yesyes_vocab_last_batch')||'null');
+    if(batch&&Array.isArray(batch.overwritten)&&!Array.isArray(batch.overwrittenRows)){batch.overwrittenRows=batch.overwritten;batch.overwritten=Array.isArray(batch.overwrittenRows)?batch.overwrittenRows.length:0;}
+    return batch;
+  }catch(e){return null}
+}
+function clearVocabLastBatch(){try{localStorage.removeItem('yesyes_vocab_last_batch')}catch(e){}}
+async function openVocabRollback(){
+  const batch=loadVocabLastBatch();
+  if(!batch)return alert('当前浏览器没有可撤销的导入批次。以后每次批量导入完成后，系统会自动保存最近一次导入记录。');
+  const overwrittenRows=batch.overwrittenRows||[];
+  const overwrittenCount=Number.isFinite(batch.overwritten)?batch.overwritten:overwrittenRows.length;
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>↩️ 撤销最近一次导入</h3><button type="button" class="x" id="closeRollback">×</button></div><div class="notice">批次：${escapeVocabHTML(batch.time)}<br>新增 ${batch.added||0} 条 · 覆盖 ${overwrittenCount} 条 · 保留 ${batch.kept||0} 条 · 文件内部重复 ${batch.internal||0} 条</div><div class="notice" style="margin-top:10px">撤销后：本批次新增词会删除；本批次覆盖过的词会恢复到导入前的内容。<b>撤销不可重复操作，请确认。</b></div><button type="button" class="btn full" id="doRollbackBtn">确认撤销这次导入</button>`;
+  $id('closeRollback').addEventListener('click',closeModal);
+  $id('doRollbackBtn').addEventListener('click',()=>performVocabRollback(batch));
+}
+async function performVocabRollback(batch){
+  const btn=$id('doRollbackBtn');if(btn){btn.disabled=true;btn.textContent='正在撤销，请稍候…';}
+  try{
+    const newKeys=batch.newKeys||[];
+    const overwrittenRows=batch.overwrittenRows||(Array.isArray(batch.overwritten)?batch.overwritten:[]);
+    let done=0;
+    const total=newKeys.length+overwrittenRows.length;
+    for(const k of newKeys){
+      const parts=k.split('|');const level=parts.shift(),reading=parts.pop(),word=parts.join('|');
+      const {error}=await supabaseClient.from('yesyes_vocab_custom').delete().eq('level',level).eq('word',word).eq('reading',reading);
+      if(error)throw new Error(`删除新增词「${word}」失败：${error.message}`);
+      done++; if(btn)btn.textContent=`正在撤销，请稍候… ${done}/${total}`;
+    }
+    for(const old of overwrittenRows){
+      const restore={id:old.id,level:old.level,word:old.word,reading:old.reading,meaning:old.meaning||'',example:old.example||'',example_cn:old.example_cn||'',source:old.source||'管理员导入',is_active:old.is_active!==false,is_base_hidden:old.is_base_hidden===true};
+      const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert(restore,{onConflict:'level,word,reading'});
+      if(error)throw new Error(`恢复「${old.word}」失败：${error.message}`);
+      done++; if(btn)btn.textContent=`正在撤销，请稍候… ${done}/${total}`;
+    }
+    clearVocabLastBatch();closeModal();await adminVocabReload();alert('已撤销最近一次词库导入。');
+  }catch(e){if(btn){btn.disabled=false;btn.textContent='重新尝试撤销'}alert('撤销失败：'+(e.message||e))}
+}
+
 async function saveManualVocab(){
   const level=$id('vm_level').value,word=$id('vm_word').value.trim(),reading=$id('vm_reading').value.trim();if(!word||!reading)return alert('请至少填写日文单词和读音');
   const {error}=await supabaseClient.from('yesyes_vocab_custom').upsert({level,word,reading,meaning:$id('vm_meaning').value.trim(),example:$id('vm_example').value.trim(),example_cn:$id('vm_example_cn').value.trim(),source:'管理员手动添加',is_active:true,is_base_hidden:false},{onConflict:'level,word,reading'});
@@ -1138,13 +1623,8 @@ function copyText(x){navigator.clipboard?.writeText(x).then(()=>alert('邀请码
 function studentPreview(tid,sid){current={type:'student',teacherId:tid,studentId:sid};show()}
 
 /* ===== 学员端：v17 强化引擎（连击、错题池、今日目标打卡、离线缓存） ===== */
-const VOCAB_URLS={
-  N5:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n5.json",
-  N4:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n4.json",
-  N3:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n3.json",
-  N2:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n2.json",
-  N1:"https://cdn.jsdelivr.net/gh/lratusa/wordmaster-wordlists@main/japanese/jlpt_n1.json"
-};
+// 词库改为纯云端自定义模式：不再加载任何外部/内置 JLPT 原始词库。
+// 管理员可在「词库管理」中按 N5/N4/N3/N2/N1 上传自己的词库。
 const CN_DICT_URL="https://cdn.jsdelivr.net/gh/lxl66566/Japanese-Chinese-thesaurus@master/final.json";
 const FALLBACK_COUNTS={N5:710,N4:676,N3:2246,N2:3636,N1:2931};
 const SENTENCES_BASE=[
@@ -1383,18 +1863,18 @@ async function fetchJSONCached(url, cacheKey){
 async function loadLevel2(lv){
   if(learnerState.loaded[lv])return;
   try{
-    const raw=await fetchJSONCached(VOCAB_URLS[lv],'vocab_cache_'+lv);
-    let base=(raw.words||[]).map(normalizeEntry2).filter(x=>x.kanji&&x.kana).map(x=>({...x,level:lv}));
+    // 仅从 Supabase 读取管理员上传的词汇，不再合并任何内置词库。
     try{
       const {data:custom,error:cErr}=await supabaseClient.from('yesyes_vocab_custom').select('*').eq('level',lv);
-      if(cErr)console.warn('读取自定义词汇失败',cErr);
+      if(cErr)throw cErr;
       const rows=custom||[];
-      const hidden=new Set(rows.filter(r=>r.is_base_hidden).map(r=>`${r.word}|${r.reading}`));
-      base=base.filter(w=>!hidden.has(`${w.kanji}|${w.kana}`));
-      const map=new Map(base.map(w=>[`${w.kanji}|${w.kana}`,w]));
-      rows.filter(r=>r.is_active&&!r.is_base_hidden&&r.word&&r.reading).forEach(r=>map.set(`${r.word}|${r.reading}`,{kanji:r.word,kana:r.reading,meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',level:lv}));
-      learnerState.data[lv]=[...map.values()];
-    }catch(e){learnerState.data[lv]=base}
+      learnerState.data[lv]=rows.filter(r=>r.is_active&&!r.is_base_hidden&&r.word&&r.reading).map(r=>({
+        kanji:r.word,kana:r.reading,meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',level:lv
+      }));
+    }catch(e){
+      console.warn('读取云端词库失败',e);
+      learnerState.data[lv]=[];
+    }
     learnerState.loaded[lv]=true;
     renderLevelProgress2();
     if(learnerState.level===lv){
@@ -1515,6 +1995,8 @@ function renderWord2(isReview=false){
   $id('target').textContent=w.kanji;
   $id('meaning').textContent=chineseMeaning2(w);
   $id('submeaning').textContent=w.example?`例：${w.example}`:'';
+  const exampleCN=$id('exampleCN');
+  if(exampleCN)exampleCN.textContent=w.exampleCN?`例句中文：${w.exampleCN}`:'';
   $id('hintText').textContent=`正确读音：${w.kana}`;
   resetInput2();
   updateStudentProgress();
@@ -1527,6 +2009,7 @@ function renderSentence2(){
   $id('target').textContent=w.jp;
   $id('meaning').textContent=w.cn;
   $id('submeaning').textContent='汉字、平假名均可；标点符号可省略';
+  const exampleCN=$id('exampleCN'); if(exampleCN)exampleCN.textContent='';
   $id('hintText').textContent=`正确读音：${w.kana}`;
   resetInput2();
   updateStudentProgress();
@@ -1851,7 +2334,7 @@ function renderStudentStatsOnly(){
   s.words=words;s.correct=acc;
   const sentences=sentenceLearnedCount2();
   const sw=$id('studentWords'),sl=$id('studentWordsLabel'),sa=$id('studentAccuracy');
-  if(sw)sw.textContent=learnerState.mode==='sentence'?`${sentences.toLocaleString()} / ${SENTENCES.length.toLocaleString()}`:`${words.toLocaleString()} / 10,199`;
+  if(sw)sw.textContent=learnerState.mode==='sentence'?`${sentences.toLocaleString()} / ${SENTENCES.length.toLocaleString()}`:`${words.toLocaleString()} / ${Object.values(learnerState.data).flat().length.toLocaleString()}`;
   if(sl)sl.textContent=learnerState.mode==='sentence'?'累计已练 / 基础句子库':'累计已学 / N5—N1 全题库';
   if(sa)sa.textContent=acc+'%';
   const mistakeCount=Object.values(learnerState.mistakes).reduce((acc,curr)=>acc+Object.keys(curr||{}).length,0);
@@ -1953,6 +2436,7 @@ async function loadLearnerStateInner(s){
       <div class="target" id="target">准备中…</div>
       <div class="meaning" id="meaning"></div>
       <div class="submeaning" id="submeaning"></div>
+      <div class="submeaning example-cn" id="exampleCN"></div>
       
       <input id="typingInput" class="input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="直接敲入假名或汉字回车...">
       
@@ -1973,7 +2457,7 @@ async function loadLearnerStateInner(s){
     <div class="sidecard card">
       <h4>${s.name} · 学习看板</h4>
       <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;margin-bottom:8px;background:var(--ira-cream)">
-        <b id="studentWords">${s.words||0} / 10,199</b><span>累计已学 / N5—N1 全题库</span>
+        <b id="studentWords">${s.words||0} / 0</b><span>累计已学 / 当前云端词库</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <div class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-cream)">

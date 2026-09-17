@@ -816,7 +816,17 @@ function renderAdminVocab(){
     </tbody></table></div>
     <div class="actions" style="margin-top:12px;justify-content:center"><button class="mini" onclick="adminVocabPage(-1)" ${adminVocabCache.page<=1?'disabled':''}>← 上一页</button><span class="tag">第 ${adminVocabCache.page} / ${pages} 页</span><button class="mini" onclick="adminVocabPage(1)" ${adminVocabCache.page>=pages?'disabled':''}>下一页 →</button></div>
   </div>`;
-  $id('vocabSearch').oninput=e=>{adminVocabCache.search=e.target.value;adminVocabCache.page=1;renderAdminVocab()};
+  $id('vocabSearch').oninput=e=>{
+    const el=e.target;
+    adminVocabCache.search=el.value;
+    adminVocabCache.page=1;
+    const pos=el.selectionStart;
+    renderAdminVocab();
+    requestAnimationFrame(()=>{
+      const next=$id('vocabSearch');
+      if(next){next.focus(); try{next.setSelectionRange(pos,pos)}catch(_){} }
+    });
+  };
   $id('vocabLevel').onchange=e=>{adminVocabCache.level=e.target.value;adminVocabCache.page=1;renderAdminVocab()};
 }
 
@@ -1434,7 +1444,17 @@ function renderAdminSentences(){
   const allChecked=items.length>0&&items.every(x=>adminSentenceCache.selected.has(sentenceRowKey(x)));
   const cards=ADMIN_VOCAB_LEVELS.map(lv=>`<div class="stat card"><b>${adminSentenceCache.rows.filter(x=>x.level===lv).length}</b><span>${lv} 当前句子</span></div>`).join('');
   root.innerHTML=`<div class="section card"><div class="section-head"><div><h3>📝 句库管理</h3><p>查看全部基础句子，管理员可以编辑、删除、新增或批量导入。</p></div><button class="btn" onclick="openSentenceImportModal()">＋ 新增句库 / 句子</button></div><div class="grid4" style="margin-bottom:16px">${cards}</div><div class="vocab-toolbar"><div class="field wide"><label>搜索句子 / 假名 / 中文</label><input id="sentenceSearch" value="${escapeVocabHTML(adminSentenceCache.search)}" placeholder="例如：日本語 / にほんご / 学习"></div><div class="field"><label>等级</label><select id="sentenceLevel"><option value="ALL">全部等级</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}" ${adminSentenceCache.level===l?'selected':''}>${l}</option>`).join('')}</select></div><button class="btn soft" onclick="adminSentenceReload()">↻ 刷新句库</button></div><div class="bulk-selectbar"><input class="bulk-check" type="checkbox" ${allChecked?'checked':''} onchange="toggleSentencePageSelect(this.checked)"><span class="count">已选择 ${adminSentenceCache.selected.size} 句</span><button class="mini" onclick="openBatchEditSentence()" ${adminSentenceCache.selected.size?'':'disabled'}>✎ 批量编辑</button><button class="mini" onclick="batchDeleteSentence()" ${adminSentenceCache.selected.size?'':'disabled'}>🗑 批量删除</button><button class="mini" onclick="clearSentenceSelect()" ${adminSentenceCache.selected.size?'':'disabled'}>清空选择</button><span class="vocab-status">原始句子批量编辑会建立云端覆盖版本，批量删除会隐藏原始句子。</span></div><div class="vocab-status">共 ${total} 句 · 显示 ${total?start+1:0}-${Math.min(start+items.length,total)}</div><div class="section card" style="margin-top:10px">${items.map((x,i)=>{const k=sentenceRowKey(x);return `<div class="sentence-admin-row"><div class="sentence-admin-grid"><div><div><input class="bulk-check" type="checkbox" ${adminSentenceCache.selected.has(k)?'checked':''} onchange="toggleSentenceSelect('${escapeVocabHTML(k)}',this.checked)"> <span class="tag">${x.level}</span> <span class="tag">${escapeVocabHTML(x.source)}</span></div><div class="sentence-jp">${escapeVocabHTML(x.jp)}</div><div class="sentence-kana">${escapeVocabHTML(x.kana)}</div></div><div><div class="sentence-cn">${escapeVocabHTML(x.cn)}</div><div class="actions" style="margin-top:12px"><button class="mini" onclick="openEditSentenceByIndex(${start+i})">编辑</button><button class="mini" onclick="deleteSentenceByIndex(${start+i})">🗑 删除</button></div></div></div></div>`}).join('')||'<div class="empty">没有找到句子。</div>'}</div><div class="actions" style="justify-content:center;margin-top:12px"><button class="mini" onclick="adminSentencePage(-1)" ${adminSentenceCache.page<=1?'disabled':''}>← 上一页</button><span class="tag">第 ${adminSentenceCache.page} / ${pages} 页</span><button class="mini" onclick="adminSentencePage(1)" ${adminSentenceCache.page>=pages?'disabled':''}>下一页 →</button></div></div>`;
-  $id('sentenceSearch').oninput=e=>{adminSentenceCache.search=e.target.value;adminSentenceCache.page=1;renderAdminSentences()};$id('sentenceLevel').onchange=e=>{adminSentenceCache.level=e.target.value;adminSentenceCache.page=1;renderAdminSentences()};
+  $id('sentenceSearch').oninput=e=>{
+    const el=e.target;
+    adminSentenceCache.search=el.value;
+    adminSentenceCache.page=1;
+    const pos=el.selectionStart;
+    renderAdminSentences();
+    requestAnimationFrame(()=>{
+      const next=$id('sentenceSearch');
+      if(next){next.focus(); try{next.setSelectionRange(pos,pos)}catch(_){} }
+    });
+  };$id('sentenceLevel').onchange=e=>{adminSentenceCache.level=e.target.value;adminSentenceCache.page=1;renderAdminSentences()};
 }
 
 function adminSentencePage(d){adminSentenceCache.page+=d;renderAdminSentences()}

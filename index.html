@@ -739,6 +739,24 @@ const ADMIN_VOCAB_LEVELS=['N5','N4','N3','N2','N1'];
 function escapeVocabHTML(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
 function customVocabRow(r){return {id:r.id,level:r.level,kanji:r.word||'',kana:r.reading||'',meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',source:r.source||'自定义',custom:true,active:r.is_active!==false,hidden:r.is_base_hidden===true}}
 
+// Supabase 单次查询默认最多返回 1000 条。词库可能超过 1000 条，所有全量读取都必须分页。
+async function fetchAllCustomVocabRows(columns='*', levels=null){
+  const all=[];
+  const PAGE=1000;
+  let from=0;
+  while(true){
+    let q=supabaseClient.from('yesyes_vocab_custom').select(columns).order('created_at',{ascending:true}).range(from,from+PAGE-1);
+    if(Array.isArray(levels)&&levels.length) q=q.in('level',levels);
+    const {data,error}=await q;
+    if(error)throw error;
+    const batch=data||[];
+    all.push(...batch);
+    if(batch.length<PAGE)break;
+    from+=PAGE;
+  }
+  return all;
+}
+
 async function loadAdminVocab(){
   const rows=[];
   let adminCnDict=null;
@@ -757,14 +775,14 @@ async function loadAdminVocab(){
     return x.meaning||'';
   }
   // 不再读取 CDN / 内置 JLPT 原始词库。所有词汇均来自 Supabase 自定义词库。
-  const {data,error}=await supabaseClient.from('yesyes_vocab_custom').select('*').order('created_at',{ascending:true});
-  if(error)throw error;
+  const data=await fetchAllCustomVocabRows('*');
   const customs=(data||[]).map(customVocabRow);
   const hidden=new Set(customs.filter(x=>x.hidden).map(x=>`${x.level}|${x.kanji}|${x.kana}`));
   const map=new Map();
   rows.forEach(x=>{const k=`${x.level}|${x.kanji}|${x.kana}`;if(!hidden.has(k))map.set(k,x)});
   customs.filter(x=>x.active&&!x.hidden).forEach(x=>map.set(`${x.level}|${x.kanji}|${x.kana}`,x));
   adminVocabCache.rows=[...map.values()].map(x=>({...x,meaning:adminChineseMeaning(x)}));
+  console.log(`☁️ 云端词库全量读取：${customs.length} 条记录，当前可用：${adminVocabCache.rows.length} 条`);
 }
 function filterAdminVocab(){
   const q=String(adminVocabCache.search||'').trim().toLowerCase();
@@ -813,9 +831,7 @@ async function openVocabResetModal(){
   const box=$id('modalBox');
   if(!root||!box)return;
   try{
-    const {data,error}=await supabaseClient.from('yesyes_vocab_custom').select('id,level,is_active,is_base_hidden');
-    if(error)throw error;
-    const rows=data||[];
+    const rows=await fetchAllCustomVocabRows('id,level,is_active,is_base_hidden');
     const stats={N5:0,N4:0,N3:0,N2:0,N1:0};
     rows.forEach(x=>{if(stats[x.level]!==undefined)stats[x.level]++;});
     const summary=ADMIN_VOCAB_LEVELS.map(l=>`${l} ${stats[l]||0}`).join(' · ');
@@ -1045,8 +1061,7 @@ async function checkVocabDuplicates(rows){
     const levels=[...new Set(rows.map(x=>x.level))];
     // 读取历史记录是为了识别“以前停用/隐藏过、当前页面看不到”的词。
     // 只有 is_active=true 且 is_base_hidden=false 的记录才算“当前词库重复”。
-    const {data,error}=await supabaseClient.from('yesyes_vocab_custom').select('id,level,word,reading,meaning,example,example_cn,is_active,is_base_hidden').in('level',levels);
-    if(error)throw error;
+    const data=await fetchAllCustomVocabRows('id,level,word,reading,meaning,example,example_cn,is_active,is_base_hidden',levels);
     const activeCloud=new Map();
     const historicalCloud=new Map();
     (data||[]).forEach(x=>{
@@ -1865,9 +1880,7 @@ async function loadLevel2(lv){
   try{
     // 仅从 Supabase 读取管理员上传的词汇，不再合并任何内置词库。
     try{
-      const {data:custom,error:cErr}=await supabaseClient.from('yesyes_vocab_custom').select('*').eq('level',lv);
-      if(cErr)throw cErr;
-      const rows=custom||[];
+      const rows=await fetchAllCustomVocabRows('*',[lv]);
       learnerState.data[lv]=rows.filter(r=>r.is_active&&!r.is_base_hidden&&r.word&&r.reading).map(r=>({
         kanji:r.word,kana:r.reading,meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',level:lv
       }));

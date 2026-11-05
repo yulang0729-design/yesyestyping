@@ -1921,23 +1921,26 @@ async function loadLevel2(lv){
   if(learnerState.loaded[lv])return;
   try{
     // 仅从 Supabase 读取管理员上传的词汇，不再合并任何内置词库。
-    try{
-      const rows=await fetchAllCustomVocabRows('*',[lv]);
-      learnerState.data[lv]=rows.filter(r=>r.is_active&&!r.is_base_hidden&&r.word&&r.reading).map(r=>({
-        kanji:r.word,kana:r.reading,meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',level:lv
-      }));
-    }catch(e){
-      console.warn('读取云端词库失败',e);
-      learnerState.data[lv]=[];
-    }
+    const rows=await fetchAllCustomVocabRows('*',[lv]);
+    learnerState.data[lv]=rows.filter(r=>r.is_active&&!r.is_base_hidden&&r.word&&r.reading).map(r=>({
+      kanji:r.word,kana:r.reading,meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',level:lv
+    }));
     learnerState.loaded[lv]=true;
+    learnerState.loadErrors ||= {};
+    delete learnerState.loadErrors[lv];
     renderLevelProgress2();
     if(learnerState.level===lv){
       buildPool2();
       renderStudentPractice();
     }
   }catch(e){
-    renderStudentPractice(`正在连接词库，请稍候...`);
+    console.warn('读取云端词库失败',e);
+    learnerState.data[lv]=[];
+    learnerState.loaded[lv]=true;
+    learnerState.loadErrors ||= {};
+    learnerState.loadErrors[lv]=true;
+    renderLevelProgress2();
+    if(learnerState.level===lv)renderStudentPractice('暂时无法连接词库，请稍候重试。');
   }
 }
 
@@ -2369,17 +2372,23 @@ function updateStudentProgress(){
 function renderLevelProgress2(){
   const box=$id('levelProgressList');if(!box||!learnerState)return;
   const levels=['N5','N4','N3','N2','N1'];
-  const counts={N5:710,N4:676,N3:2246,N2:3636,N1:2931};
+  const allowedLevels=new Set(isGuest?['N5']:tLevels());
   box.innerHTML=levels.map(lv=>{
-    const total=learnerState.loaded[lv]&&learnerState.data[lv].length?learnerState.data[lv].length:counts[lv];
-    const done=Object.keys(learnerState.learned[lv]||{}).length;
-    const pct=total?Math.min(100,done/total*100):0;
-    if(isGuest && lv!=='N5'){
+    if(!allowedLevels.has(lv)){
       return `<div class="level-progress" style="opacity:.58"><b>${lv}</b><div class="level-track"><i style="width:0"></i></div><span>🔒 未开放</span></div>`;
     }
+    if(learnerState.loadErrors?.[lv]){
+      return `<div class="level-progress"><b>${lv}</b><div class="level-track"><i style="width:0"></i></div><span>暂时无法获取</span></div>`;
+    }
+    if(!learnerState.loaded?.[lv]){
+      return `<div class="level-progress"><b>${lv}</b><div class="level-track"><i style="width:0"></i></div><span>加载中…</span></div>`;
+    }
+    const total=(learnerState.data[lv]||[]).length;
+    const done=Object.keys(learnerState.learned[lv]||{}).length;
+    const pct=total?Math.min(100,done/total*100):0;
     return `<div class="level-progress"><b>${lv}</b><div class="level-track"><i style="width:${pct}%"></i></div><span>${done.toLocaleString()} / ${total.toLocaleString()}</span></div>`;
   }).join('');
-} 
+}
 
 function renderStudentStatsOnly(){
   const t=db.teachers.find(x=>x.id===current.teacherId),s=t?.students.find(x=>x.id===current.studentId);
@@ -2397,8 +2406,7 @@ function renderStudentStatsOnly(){
   renderLevelProgress2();
   updateStudentProgress();
 }
-
-function getStudentDaily(){const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);return s.daily||20}
+  function getStudentDaily(){const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);return s.daily||20}
 
 function renderStudentPractice(msg){
   const t=db.teachers.find(x=>x.id===current.teacherId),s=t.students.find(x=>x.id===current.studentId);
@@ -2561,7 +2569,12 @@ async function loadLearnerStateInner(s){
     renderStudentStatsOnly();
     if(learnerState.mode==='sentence') nextQuestion2();
   });
-  loadLevel2(learnerState.level);
+// 登录后预加载当前学员有权限访问的全部级别
+const levelsToLoad=isGuest?['N5']:tLevels();
+Promise.all(levelsToLoad.map(lv=>loadLevel2(lv))).then(()=>{
+  renderLevelProgress2();
+  renderStudentStatsOnly();
+});
 }
 
 function tLevels(){const t=db.teachers.find(x=>x.id===current.teacherId);return t.levels.length?t.levels:['N5']}

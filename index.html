@@ -142,6 +142,17 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
 /* 统计卡片与管理总控 */
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .stat { padding: 18px; }
+.vocab-level-card{cursor:pointer;transition:transform .15s ease,background .15s ease,border-color .15s ease;user-select:none}
+.vocab-level-card:hover{transform:translateY(-2px);background:#fffdf5}
+.vocab-level-card.active{background:var(--ira-yellow-soft);border-color:#9a7832;box-shadow:inset 0 0 0 2px rgba(251,192,45,.22),4px 5px 0 #54433a}
+.vocab-level-card:focus-visible{outline:3px solid var(--ira-green);outline-offset:3px}
+.library-manage-card{padding:16px;border:2px solid var(--border-ink);border-radius:16px;background:var(--ira-cream);box-shadow:3px 4px 0 var(--border-ink);display:flex;flex-direction:column;gap:9px;min-width:0}
+.library-manage-card.active{background:var(--ira-yellow-soft);border-color:#9a7832}
+.library-manage-card .library-open{cursor:pointer;min-height:72px}
+.library-manage-card .library-name{font-size:17px;font-weight:900;color:var(--border-ink);overflow-wrap:anywhere}
+.library-manage-card .library-desc{font-size:11px;color:var(--muted);line-height:1.6;min-height:18px}
+.library-manage-card .library-actions{display:flex;gap:7px;flex-wrap:wrap}
+
 .stat b { font-size: 30px; color: var(--border-ink); display: block; font-weight: 900; }
 .stat span { font-size: 12px; color: var(--muted); font-weight: 700; }
 .section { margin-top: 16px; padding: 22px; }
@@ -733,11 +744,11 @@ function renderAdmin(tab='overview'){
 
 
 /* ===== 管理员词库中心 ===== */
-let adminVocabCache={rows:[],filtered:[],page:1,level:'ALL',search:'',selected:new Set()};
+let adminVocabCache={rows:[],filtered:[],page:1,level:'ALL',search:'',selected:new Set(),libraries:[],selectedLibraryId:'ALL'};
 const ADMIN_VOCAB_LEVELS=['N5','N4','N3','N2','N1'];
 
 function escapeVocabHTML(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-function customVocabRow(r){return {id:r.id,level:r.level,kanji:r.word||'',kana:r.reading||'',meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',source:r.source||'自定义',custom:true,active:r.is_active!==false,hidden:r.is_base_hidden===true}}
+function customVocabRow(r){return {id:r.id,level:r.level||'未分级',kanji:r.word||'',kana:r.reading||'',meaning:r.meaning||'',example:r.example||'',exampleCN:r.example_cn||'',source:r.source||'自定义',libraryId:r.library_id||null,custom:true,active:r.is_active!==false,hidden:r.is_base_hidden===true}}
 
 // Supabase 单次查询默认最多返回 1000 条。词库可能超过 1000 条，所有全量读取都必须分页。
 async function fetchAllCustomVocabRows(columns='*', levels=null){
@@ -777,16 +788,19 @@ async function loadAdminVocab(){
   // 不再读取 CDN / 内置 JLPT 原始词库。所有词汇均来自 Supabase 自定义词库。
   const data=await fetchAllCustomVocabRows('*');
   const customs=(data||[]).map(customVocabRow);
+  const libRes=await supabaseClient.from('yesyes_vocab_libraries').select('*').order('created_at',{ascending:true});
+  if(libRes.error)throw new Error('独立词库读取失败：'+libRes.error.message+'。请先执行页面附带的 Supabase SQL 初始化脚本。');
+  adminVocabCache.libraries=libRes.data||[];
   const hidden=new Set(customs.filter(x=>x.hidden).map(x=>`${x.level}|${x.kanji}|${x.kana}`));
   const map=new Map();
   rows.forEach(x=>{const k=`${x.level}|${x.kanji}|${x.kana}`;if(!hidden.has(k))map.set(k,x)});
-  customs.filter(x=>x.active&&!x.hidden).forEach(x=>map.set(`${x.level}|${x.kanji}|${x.kana}`,x));
+  customs.filter(x=>x.active&&!x.hidden).forEach(x=>map.set(`${x.libraryId||'JLPT'}|${x.level}|${x.kanji}|${x.kana}`,x));
   adminVocabCache.rows=[...map.values()].map(x=>({...x,meaning:adminChineseMeaning(x)}));
   console.log(`☁️ 云端词库全量读取：${customs.length} 条记录，当前可用：${adminVocabCache.rows.length} 条`);
 }
 function filterAdminVocab(){
   const q=String(adminVocabCache.search||'').trim().toLowerCase();
-  adminVocabCache.filtered=adminVocabCache.rows.filter(x=>(adminVocabCache.level==='ALL'||x.level===adminVocabCache.level)&&(!q||[x.kanji,x.kana,x.meaning,x.example].some(v=>String(v||'').toLowerCase().includes(q))));
+  adminVocabCache.filtered=adminVocabCache.rows.filter(x=>(adminVocabCache.selectedLibraryId==='ALL'||(adminVocabCache.selectedLibraryId==='JLPT'?!x.libraryId:x.libraryId===adminVocabCache.selectedLibraryId))&&(adminVocabCache.level==='ALL'||x.level===adminVocabCache.level)&&(!q||[x.kanji,x.kana,x.meaning,x.example].some(v=>String(v||'').toLowerCase().includes(q))));
   const pages=Math.max(1,Math.ceil(adminVocabCache.filtered.length/80));
   adminVocabCache.page=Math.min(Math.max(1,adminVocabCache.page),pages);
 }
@@ -800,17 +814,18 @@ function renderAdminVocab(){
   const per=80,total=adminVocabCache.filtered.length,pages=Math.max(1,Math.ceil(total/per));
   const start=(adminVocabCache.page-1)*per,items=adminVocabCache.filtered.slice(start,start+per);
   const allChecked=items.length>0&&items.every(x=>adminVocabCache.selected.has(vocabRowKey(x)));
-  const cards=ADMIN_VOCAB_LEVELS.map(lv=>`<div class="stat card"><b>${adminVocabCache.rows.filter(x=>x.level===lv).length.toLocaleString()}</b><span>${lv} 当前词汇</span></div>`).join('');
+  const cards=ADMIN_VOCAB_LEVELS.map(lv=>`<div class="stat card vocab-level-card ${adminVocabCache.level===lv?'active':''}" role="button" tabindex="0" aria-label="查看${lv}词库" aria-pressed="${adminVocabCache.level===lv}" onclick="setAdminVocabLevel('${lv}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setAdminVocabLevel('${lv}')}"><b>${adminVocabCache.rows.filter(x=>!x.libraryId&&x.level===lv).length.toLocaleString()}</b><span>${lv} 当前词汇 · 点击查看</span></div>`).join('');
+  const libraryCards=adminVocabCache.libraries.map(lib=>{const count=adminVocabCache.rows.filter(x=>x.libraryId===lib.id).length;return `<div class="library-manage-card ${adminVocabCache.selectedLibraryId===lib.id?'active':''}"><div class="library-open" role="button" tabindex="0" onclick="openVocabLibrary('${lib.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVocabLibrary('${lib.id}')}"><div class="library-name">${escapeVocabHTML(lib.name)}</div><div style="font-size:24px;font-weight:900;color:var(--border-ink);margin-top:4px">${count.toLocaleString()} <span style="font-size:11px">个单词</span></div><div class="library-desc">${escapeVocabHTML(lib.description||'暂无简介')}</div></div><div class="library-actions"><button class="mini" onclick="manageVocabLibraryAccess('${lib.id}')">👩‍🏫 授权老师</button><button class="mini" onclick="editVocabLibrary('${lib.id}')">✎ 编辑信息</button><button class="mini" onclick="deleteVocabLibrary('${lib.id}')">🗑 删除词库</button><button class="mini" onclick="openVocabLibrary('${lib.id}')">进入词库 →</button></div></div>`}).join('');
   root.innerHTML=`<div class="section card">
-    <div class="section-head"><div><h3>📚 词库管理</h3><p>这里管理你自己上传的 N5—N1 词库。当前已移除原内置 JLPT 词库，上传后即可加入学员练习。</p></div><div class="actions"><button class="btn soft" onclick="openVocabImportModal()">＋ 新增词库 / 单词</button><button class="btn soft" style="border-color:#b44b3e;color:#9b3c31" onclick="openVocabResetModal()">🧹 清空云端词库</button></div></div>
-    <div class="grid4" style="margin-bottom:16px">${cards}</div>
+    <div class="section-head"><div><h3>📚 词库管理</h3><p>JLPT 等级词库与自定义独立词库分开管理；独立词库拥有自己的名称和单词集合。</p></div><div class="actions"><button class="btn soft" onclick="openCreateVocabLibrary()">＋ 新增独立词库</button><button class="btn soft" onclick="openVocabImportModal()">＋ 新增单词</button><button class="btn soft" style="border-color:#b44b3e;color:#9b3c31" onclick="openVocabResetModal()">🧹 清空云端词库</button></div></div>
+    <div class="vocab-status" style="margin:8px 0">JLPT 等级词库</div><div class="grid4" style="margin-bottom:16px">${cards}</div><div class="section-head" style="margin-top:18px"><div><h3>🗂️ 我的独立词库</h3><p>每个词库独立命名、独立收录单词，互不混在 N5～N1 词库中。</p></div><button class="btn soft" onclick="openCreateVocabLibrary()">＋ 创建词库</button></div><div class="grid4" style="margin-bottom:16px">${libraryCards||'<div class="empty">还没有独立词库，点击「新增独立词库」创建。</div>'}</div>
     <div class="vocab-toolbar">
       <div class="field wide"><label>搜索单词 / 读音 / 中文</label><input id="vocabSearch" value="${escapeVocabHTML(adminVocabCache.search)}" placeholder="例如：賑やか / にぎやか / 热闹"></div>
       <div class="field"><label>等级</label><select id="vocabLevel"><option value="ALL">全部等级</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}" ${adminVocabCache.level===l?'selected':''}>${l}</option>`).join('')}</select></div>
-      <button class="btn soft" onclick="adminVocabReload()">↻ 刷新词库</button><button class="btn soft" onclick="openVocabImportModal()">＋ 新增</button>
+      <button class="btn soft" onclick="adminVocabReload()">↻ 刷新词库</button>${adminVocabCache.selectedLibraryId!="ALL"&&adminVocabCache.selectedLibraryId!=="JLPT"?`<button class="btn soft" onclick="openAddWordToLibrary()">＋ 添加单词</button><button class="btn soft" onclick="openImportToLibrary()">📥 批量导入</button><button class="mini" onclick="editVocabLibrary('${adminVocabCache.selectedLibraryId}')">✎ 编辑词库信息</button><button class="mini" onclick="deleteVocabLibrary('${adminVocabCache.selectedLibraryId}')">🗑 删除此词库</button>`:`<button class="btn soft" onclick="openVocabImportModal()">＋ 新增</button>`}
     </div>
     <div class="bulk-selectbar"><input class="bulk-check" type="checkbox" ${allChecked?'checked':''} onchange="toggleVocabPageSelect(this.checked)"><span class="count">已选择 ${adminVocabCache.selected.size} 词</span><button class="mini" onclick="openBatchEditVocab()" ${adminVocabCache.selected.size?'':'disabled'}>✎ 批量编辑</button><button class="mini" onclick="batchDeleteVocab()" ${adminVocabCache.selected.size?'':'disabled'}>🗑 批量删除</button><button class="mini" onclick="clearVocabSelect()" ${adminVocabCache.selected.size?'':'disabled'}>清空选择</button><span class="vocab-status">勾选后可一次处理多条；当前全部词汇均为你上传的云端词库。</span></div>
-    <div class="vocab-status">共 ${total.toLocaleString()} 词 · 显示 ${total?start+1:0}-${Math.min(start+items.length,total)}</div>
+    <div class="vocab-status">${adminVocabCache.selectedLibraryId==='ALL'?'全部词库':adminVocabCache.selectedLibraryId==='JLPT'?'JLPT 等级词库':escapeVocabHTML(adminVocabCache.libraries.find(x=>x.id===adminVocabCache.selectedLibraryId)?.name||'独立词库')} · 共 ${total.toLocaleString()} 词 · 显示 ${total?start+1:0}-${Math.min(start+items.length,total)}</div>
     <div class="vocab-list" style="margin-top:10px"><table class="table"><thead><tr><th>选择</th><th>等级</th><th>日文</th><th>读音</th><th>中文</th><th>来源</th><th>操作</th></tr></thead><tbody>
     ${items.map(x=>{const k=vocabRowKey(x);return `<tr><td><input class="bulk-check" type="checkbox" ${adminVocabCache.selected.has(k)?'checked':''} onchange="toggleVocabSelect('${escapeVocabHTML(k)}',this.checked)"></td><td><span class="tag">${x.level}</span></td><td><b>${escapeVocabHTML(x.kanji)}</b></td><td>${escapeVocabHTML(x.kana)}</td><td>${escapeVocabHTML(x.meaning||'—')}</td><td>${x.custom?'<span class="tag">自定义</span>':'<span class="tag">JLPT 原始</span>'}</td><td><div class="actions">${x.custom?`<button class="mini" onclick="openEditVocab('${x.id}')">编辑</button><button class="mini" onclick="deleteCustomVocab('${x.id}')">🗑 删除</button>`:`<button class="mini" onclick="openEditBaseVocabEncoded('${encodeURIComponent(x.level)}','${encodeURIComponent(x.kanji)}','${encodeURIComponent(x.kana)}','${encodeURIComponent(x.meaning||'')}','${encodeURIComponent(x.example||'')}','${encodeURIComponent(x.exampleCN||'')}')">编辑</button><button class="mini" onclick="hideBaseVocabEncoded('${encodeURIComponent(x.level)}','${encodeURIComponent(x.kanji)}','${encodeURIComponent(x.kana)}')">隐藏</button>`}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">没有找到词汇。</td></tr>'}
     </tbody></table></div>
@@ -842,6 +857,12 @@ function renderAdminVocab(){
   $id('vocabLevel').onchange=e=>{adminVocabCache.level=e.target.value;adminVocabCache.page=1;renderAdminVocab()};
 }
 
+function setAdminVocabLevel(level){
+  adminVocabCache.selectedLibraryId='JLPT';
+  adminVocabCache.level=adminVocabCache.level===level?'ALL':level;
+  adminVocabCache.page=1;
+  renderAdminVocab();
+}
 function adminVocabPage(d){adminVocabCache.page+=d;renderAdminVocab()}
 async function adminVocabReload(){
   const root=$id('adminVocabRoot');if(root)root.innerHTML='<div class="section card"><div class="empty">正在读取 N5—N1 全部词库…</div></div>';
@@ -933,11 +954,11 @@ async function batchDeleteVocab(){
 function openEditVocab(id){
   const x=adminVocabCache.rows.find(r=>r.id===id); if(!x)return;
   el('modal').classList.remove('hidden');
-  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 编辑单词</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">修改后会同步到云端词库。学员端下次读取词库时会使用新的释义。</div><div class="field"><label>JLPT 等级</label><select id="ev_level" disabled>${ADMIN_VOCAB_LEVELS.map(l=>`<option ${x.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label>日文单词</label><input id="ev_word" value="${escapeVocabHTML(x.kanji)}"></div><div class="field"><label>读音</label><input id="ev_reading" value="${escapeVocabHTML(x.kana)}"></div><div class="field"><label>中文意思</label><input id="ev_meaning" value="${escapeVocabHTML(x.meaning)}"></div><div class="field"><label>例句（可选）</label><input id="ev_example" value="${escapeVocabHTML(x.example)}"></div><div class="field"><label>例句中文（可选）</label><input id="ev_example_cn" value="${escapeVocabHTML(x.exampleCN)}"></div><button class="btn full" onclick="saveEditVocab('${id}')">保存修改</button>`;
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 编辑单词</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">修改后会同步到云端词库。学员端下次读取词库时会使用新的释义。</div><div class="field"><label>所属词库</label><select id="ev_library"><option value="" ${!x.libraryId?'selected':''}>JLPT 等级词库</option>${adminVocabCache.libraries.map(lib=>`<option value="${lib.id}" ${x.libraryId===lib.id?'selected':''}>${escapeVocabHTML(lib.name)}</option>`).join('')}</select></div><div class="field"><label>JLPT 等级（可选）</label><select id="ev_level"><option value="">不设等级</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}" ${x.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label>日文单词</label><input id="ev_word" value="${escapeVocabHTML(x.kanji)}"></div><div class="field"><label>读音</label><input id="ev_reading" value="${escapeVocabHTML(x.kana)}"></div><div class="field"><label>中文意思</label><input id="ev_meaning" value="${escapeVocabHTML(x.meaning)}"></div><div class="field"><label>例句（可选）</label><input id="ev_example" value="${escapeVocabHTML(x.example)}"></div><div class="field"><label>例句中文（可选）</label><input id="ev_example_cn" value="${escapeVocabHTML(x.exampleCN)}"></div><button class="btn full" onclick="saveEditVocab('${id}')">保存修改</button>`;
 }
 async function saveEditVocab(id){
-  const word=$id('ev_word').value.trim(),reading=$id('ev_reading').value.trim(); if(!word||!reading)return alert('日文单词和读音不能为空');
-  const {error}=await supabaseClient.from('yesyes_vocab_custom').update({word,reading,meaning:$id('ev_meaning').value.trim(),example:$id('ev_example').value.trim(),example_cn:$id('ev_example_cn').value.trim()}).eq('id',id);
+  const level=$id('ev_level').value,word=$id('ev_word').value.trim(),reading=$id('ev_reading').value.trim(); if(!word||!reading)return alert('日文单词和读音不能为空');
+  const {error}=await supabaseClient.from('yesyes_vocab_custom').update({level:level||null,library_id:$id('ev_library').value||null,word,reading,meaning:$id('ev_meaning').value.trim(),example:$id('ev_example').value.trim(),example_cn:$id('ev_example_cn').value.trim()}).eq('id',id);
   if(error)return alert('保存失败：'+error.message);
   closeModal(); await adminVocabReload();
 }
@@ -958,17 +979,133 @@ async function saveEditBaseVocab(){
   closeModal(); await adminVocabReload();
 }
 
+async function openCreateVocabLibrary(){
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>🗂️ 创建独立词库</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">创建后会出现独立词库卡片。词库中的单词不会自动混入 N5～N1 等级词库。</div><div class="field"><label>词库名称</label><input id="vl_name" placeholder="例如：商务日语 / 旅游日语 / 留学词汇"></div><div class="field"><label>词库简介（可选）</label><textarea id="vl_desc" placeholder="简单说明这个词库的用途"></textarea></div><button class="btn full" onclick="saveVocabLibrary()">创建词库</button>`;
+}
+async function saveVocabLibrary(){
+  const name=$id('vl_name').value.trim(),description=$id('vl_desc').value.trim();if(!name)return alert('请填写词库名称');
+  const {data,error}=await supabaseClient.from('yesyes_vocab_libraries').insert({name,description,created_by:currentProfile.id}).select().single();
+  if(error)return alert('创建失败：'+error.message);
+  closeModal();await adminVocabReload();openVocabLibrary(data.id);
+}
+function editVocabLibrary(id){
+  const lib=adminVocabCache.libraries.find(x=>x.id===id);if(!lib)return alert('没有找到这个词库，请刷新后重试。');
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 编辑独立词库</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">修改名称或简介不会改变词库 ID，也不会影响词库内已有单词及其归属。</div><div class="field"><label>词库名称</label><input id="vle_name" maxlength="80" value="${escapeVocabHTML(lib.name)}" placeholder="例如：商务日语"></div><div class="field"><label>词库简介</label><textarea id="vle_desc" maxlength="500" placeholder="简单说明这个词库的用途">${escapeVocabHTML(lib.description||'')}</textarea></div><div class="actions"><button class="btn full" onclick="saveEditVocabLibrary('${id}')">保存修改</button></div>`;
+}
+async function saveEditVocabLibrary(id){
+  const name=$id('vle_name').value.trim(),description=$id('vle_desc').value.trim();
+  if(!name)return alert('词库名称不能为空。');
+  const duplicate=adminVocabCache.libraries.some(x=>x.id!==id&&String(x.name||'').trim().toLowerCase()===name.toLowerCase());
+  if(duplicate)return alert('已经存在同名词库，请换一个名称。');
+  const {error}=await supabaseClient.from('yesyes_vocab_libraries').update({name,description}).eq('id',id);
+  if(error)return alert('修改失败：'+error.message);
+  closeModal();await adminVocabReload();
+  if(adminVocabCache.libraries.some(x=>x.id===id))openVocabLibrary(id);
+  alert('词库信息已更新。');
+}
+function openVocabLibrary(id){
+  adminVocabCache.selectedLibraryId=id;adminVocabCache.level='ALL';adminVocabCache.search='';adminVocabCache.page=1;adminVocabCache.selected.clear();renderAdminVocab();
+}
+async function deleteVocabLibrary(id){
+  const lib=adminVocabCache.libraries.find(x=>x.id===id);if(!lib)return;
+  if(!confirm(`确定删除独立词库「${lib.name}」吗？\n\n删除后，该词库内的全部单词也会一起删除，且无法恢复。\n如果只是暂时不用，建议先不要删除。`))return;
+  const {error}=await supabaseClient.from('yesyes_vocab_libraries').delete().eq('id',id);
+  if(error)return alert('删除失败：'+error.message);
+  adminVocabCache.selectedLibraryId='ALL';await adminVocabReload();
+}
+async function manageVocabLibraryAccess(id){
+  const lib=adminVocabCache.libraries.find(x=>x.id===id);if(!lib)return;
+  try{
+    const [{data:teachers,error:tErr},{data:members,error:mErr}]=await Promise.all([
+      supabaseClient.from('yesyes_profiles').select('id,display_name,active').eq('role','teacher').order('display_name'),
+      supabaseClient.from('yesyes_vocab_library_members').select('teacher_id,created_at').eq('library_id',id)
+    ]);
+    if(tErr)throw tErr;if(mErr)throw mErr;
+    const activeTeachers=(teachers||[]).filter(t=>t.active!==false);
+    const memberIds=new Set((members||[]).map(m=>m.teacher_id));
+    el('modal').classList.remove('hidden');
+    el('modalBox').innerHTML=`<div class="modalhead"><h3>👩‍🏫 授权老师 · ${escapeVocabHTML(lib.name)}</h3><button class="x" onclick="closeModal()">×</button></div>
+      <div class="notice">被授权老师只能查看该词库及其中的单词，不能编辑、删除或继续分享。只有总控管理员可以添加或撤销授权。</div>
+      <div class="field"><label>选择老师并授权</label><select id="vlib_teacher_select"><option value="">请选择教师账号</option>${activeTeachers.filter(t=>!memberIds.has(t.id)).map(t=>`<option value="${t.id}">${escapeVocabHTML(t.display_name||'未命名教师')}</option>`).join('')}</select></div>
+      <button class="btn full" onclick="grantVocabLibraryAccess('${id}')" ${activeTeachers.every(t=>memberIds.has(t.id))?'disabled':''}>＋ 授权此老师（仅查看）</button>
+      <div class="section" style="margin-top:18px"><h4 style="margin-bottom:10px">当前已授权 · ${(members||[]).length} 位老师</h4>
+      ${(members||[]).map(m=>{const t=(teachers||[]).find(x=>x.id===m.teacher_id);return `<div class="student-card"><div><b>${escapeVocabHTML(t?.display_name||'教师账号')}</b><p>权限：仅查看 · 授权时间：${m.created_at?new Date(m.created_at).toLocaleDateString('zh-CN'):'—'}</p></div><button class="mini" onclick="revokeVocabLibraryAccess('${id}','${m.teacher_id}')">撤销授权</button></div>`}).join('')||'<div class="empty">暂未授权任何老师。</div>'}</div>`;
+  }catch(e){alert('读取授权信息失败：'+(e.message||e));}
+}
+async function grantVocabLibraryAccess(libraryId){
+  const teacherId=$id('vlib_teacher_select')?.value;if(!teacherId)return alert('请先选择教师账号');
+  const {error}=await supabaseClient.from('yesyes_vocab_library_members').insert({library_id:libraryId,teacher_id:teacherId,granted_by:currentProfile.id});
+  if(error)return alert('授权失败：'+error.message);
+  await manageVocabLibraryAccess(libraryId);
+}
+async function revokeVocabLibraryAccess(libraryId,teacherId){
+  if(!confirm('确定撤销这位老师的词库查看权限吗？'))return;
+  const {error}=await supabaseClient.from('yesyes_vocab_library_members').delete().eq('library_id',libraryId).eq('teacher_id',teacherId);
+  if(error)return alert('撤销授权失败：'+error.message);
+  await manageVocabLibraryAccess(libraryId);
+}
+
+function openAddWordToLibrary(){
+  const lib=adminVocabCache.libraries.find(x=>x.id===adminVocabCache.selectedLibraryId);if(!lib)return alert('请先打开一个独立词库');
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>＋ 添加单词 · ${escapeVocabHTML(lib.name)}</h3><button class="x" onclick="closeModal()">×</button></div><div class="field"><label>JLPT 等级（可选）</label><select id="vl_word_level"><option value="">不设等级</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div class="field"><label>日文单词</label><input id="vl_word" placeholder="例如：契約"></div><div class="field"><label>读音</label><input id="vl_reading" placeholder="例如：けいやく"></div><div class="field"><label>中文意思</label><input id="vl_meaning"></div><div class="field"><label>例句（可选）</label><input id="vl_example"></div><div class="field"><label>例句中文（可选）</label><input id="vl_example_cn"></div><button class="btn full" onclick="saveLibraryWord('${id}')">保存到此词库</button>`;
+}
+async function saveLibraryWord(id){
+  const word=$id('vl_word').value.trim(),reading=$id('vl_reading').value.trim();if(!word||!reading)return alert('请填写日文单词和读音');
+  const {error}=await supabaseClient.from('yesyes_vocab_custom').insert({library_id:id,level:$id('vl_word_level').value||null,word,reading,meaning:$id('vl_meaning').value.trim(),example:$id('vl_example').value.trim(),example_cn:$id('vl_example_cn').value.trim(),source:'独立词库手动添加',is_active:true,is_base_hidden:false});
+  if(error)return alert('保存失败：'+error.message);closeModal();await adminVocabReload();
+}
+function openImportToLibrary(){
+  const lib=adminVocabCache.libraries.find(x=>x.id===adminVocabCache.selectedLibraryId);if(!lib)return;
+  el('modal').classList.remove('hidden');el('modalBox').innerHTML=`<div class="modalhead"><h3>📥 批量导入 · ${escapeVocabHTML(lib.name)}</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">支持 Excel / CSV / JSON / TXT。等级列可以填写 N5～N1，也可以留空；独立词库不依赖 JLPT 等级。</div><div class="field"><label>选择文件</label><input id="libFile" type="file" accept=".xlsx,.xls,.csv,.json"></div><div id="libFilePreview" class="vocab-preview"></div><button class="btn full" onclick="importWordsToLibrary('${lib.id}')">导入到此词库</button>`;
+  $id('libFile').onchange=async e=>{try{const rows=await readVocabFile(e.target.files[0],'AUTO').catch(async()=>{const f=e.target.files[0],ext=f.name.split('.').pop().toLowerCase();if(ext==='json')return parseVocabRows(JSON.parse(await f.text()),'');if(['xlsx','xls','csv'].includes(ext)){const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});return parseVocabRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),'')}return [];});window._libraryImportRows=rows;$id('libFilePreview').innerHTML=`识别到 ${rows.length} 条单词，等级可为空。`; }catch(err){$id('libFilePreview').textContent='解析失败：'+err.message;}};
+}
+async function importWordsToLibrary(id){
+  const rows=window._libraryImportRows||[];if(!rows.length)return alert('请先选择并成功解析文件');
+  const payload=rows.map(x=>({library_id:id,level:ADMIN_VOCAB_LEVELS.includes(x.level)?x.level:null,word:x.word,reading:x.reading,meaning:x.meaning||'',example:x.example||'',example_cn:x.example_cn||'',source:'独立词库批量导入',is_active:true,is_base_hidden:false}));
+  for(let i=0;i<payload.length;i+=100){const {error}=await supabaseClient.from('yesyes_vocab_custom').insert(payload.slice(i,i+100));if(error)return alert('导入失败：'+error.message);}
+  window._libraryImportRows=[];closeModal();await adminVocabReload();alert(`已导入 ${payload.length} 条单词。`);
+}
+
 function openVocabImportModal(){
   el('modal').classList.remove('hidden');
-  el('modalBox').innerHTML=`<div class="modalhead"><h3>＋ 新增词库 / 单词</h3><button class="x" onclick="closeModal()">×</button></div>
-  <div class="field"><label>新增方式</label><select id="vImportMode"><option value="manual">手动输入单词</option><option value="file">文件批量导入</option></select></div><div id="vImportBody"></div>`;
-  $id('vImportMode').onchange=renderVocabImportBody;renderVocabImportBody();
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>＋ 新增内容</h3><button class="x" onclick="closeModal()">×</button></div>
+  <div class="notice">选择你要添加的内容类型。新增词库支持 Excel / CSV / JSON 等批量导入；新增单词可直接手动录入。</div>
+  <div class="section card" style="padding:18px;margin-top:14px;cursor:pointer" role="button" tabindex="0" onclick="openVocabLibraryModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVocabLibraryModal()}">
+    <h3 style="color:var(--border-ink);font-size:17px">📚 新增词库</h3><p style="color:var(--muted);font-size:12px;margin-top:6px;line-height:1.7">通过 Excel / CSV / JSON 批量导入一组词汇，并按每条单词的 JLPT 等级归入对应词库。</p>
+    <button type="button" class="btn soft full" onclick="event.stopPropagation();openVocabLibraryModal()">选择新增词库</button>
+  </div>
+  <div class="section card" style="padding:18px;margin-top:12px;cursor:pointer" role="button" tabindex="0" onclick="openVocabAddWordModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVocabAddWordModal()}">
+    <h3 style="color:var(--border-ink);font-size:17px">✏️ 新增单词</h3><p style="color:var(--muted);font-size:12px;margin-top:6px;line-height:1.7">手动填写等级、日文、读音、中文释义和例句。</p>
+    <button type="button" class="btn soft full" onclick="event.stopPropagation();openVocabAddWordModal()">手动新增单词</button>
+  </div>`;
+}
+function openVocabLibraryModal(){
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>📚 新增词库</h3><button class="x" onclick="closeModal()">×</button></div>
+  <div class="notice">上传一份词汇文件即可批量加入云端词库。请在文件中提供「等级」列（N5～N1），系统会按每条词汇的等级自动归类。当前词库采用 N5～N1 等级分类，暂不支持创建独立命名的自定义分组。</div>
+  <div class="field"><label>导入方式</label><select id="vImportMode"><option value="file">文件批量导入</option><option value="manual">手动输入单词</option></select></div><div id="vImportBody"></div>`;
+  $id('vImportMode').onchange=()=>{if($id('vImportMode').value==='manual'){openVocabAddWordModal();return;}renderVocabImportBody();};
+  renderVocabImportBody();
+}
+function openVocabAddWordModal(){
+  el('modal').classList.remove('hidden');
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>✏️ 新增单词</h3><button class="x" onclick="closeModal()">×</button></div>
+  <div class="field"><label>等级</label><select id="vm_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div>
+  <div class="field"><label>日文单词</label><input id="vm_word" placeholder="例如 賑やか"></div>
+  <div class="field"><label>读音</label><input id="vm_reading" placeholder="例如 にぎやか"></div>
+  <div class="field"><label>中文意思</label><input id="vm_meaning" placeholder="例如 热闹"></div>
+  <div class="field"><label>例句（可选）</label><input id="vm_example"></div>
+  <div class="field"><label>例句中文（可选）</label><input id="vm_example_cn"></div>
+  <button class="btn full" onclick="saveManualVocab()">保存到云端词库</button>`;
 }
 function renderVocabImportBody(){
   const mode=$id('vImportMode').value;
   $id('vImportBody').innerHTML=mode==='manual'?`<div class="field"><label>等级</label><select id="vm_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div>
   <div class="field"><label>日文单词</label><input id="vm_word" placeholder="例如 賑やか"></div><div class="field"><label>读音</label><input id="vm_reading" placeholder="例如 にぎやか"></div><div class="field"><label>中文意思</label><input id="vm_meaning" placeholder="例如 热闹"></div><div class="field"><label>例句（可选）</label><input id="vm_example"></div><div class="field"><label>例句中文（可选）</label><input id="vm_example_cn"></div><button class="btn full" onclick="saveManualVocab()">保存到云端词库</button>`:
-  `<div class="field"><label>选择文件</label><input id="vFile" type="file" accept=".xlsx,.xls,.csv,.txt,.json"></div><div class="notice">支持 Excel / CSV / JSON / TXT。推荐 Excel 第一行使用：<b>等级｜日文｜假名｜中文意思｜例句｜例句中文</b>。<br>💡 <b>推荐选择「自动识别」</b>：只读取 Excel 每一行的「等级 / 推荐级别」列。<b>不会使用文件名判断等级</b>，文件名叫什么都不会影响分级；只有某一行没有等级时，才会使用你手动选择的默认等级；Excel 中重复出现的表头、章节标题和空白分隔行会自动跳过。</div><div class="field"><label>默认等级</label><select id="vf_level"><option value="AUTO">✨ 按 Excel 每行等级识别（推荐）</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}">${l}</option>`).join('')}</select></div><div id="vFilePreview" class="vocab-preview hidden"></div><button class="btn full" onclick="importVocabFile()">📥 批量导入</button><button type="button" class="mini full" style="margin-top:8px" onclick="openVocabRollback()">↩️ 撤销最近一次导入</button>`;
+  `<div class="field"><label>选择文件</label><input id="vFile" type="file" accept=".xlsx,.xls,.csv,.json"></div><div class="notice">支持 Excel / CSV / JSON / TXT。推荐 Excel 第一行使用：<b>等级｜日文｜假名｜中文意思｜例句｜例句中文</b>。<br>💡 <b>推荐选择「自动识别」</b>：只读取 Excel 每一行的「等级 / 推荐级别」列。<b>不会使用文件名判断等级</b>，文件名叫什么都不会影响分级；只有某一行没有等级时，才会使用你手动选择的默认等级；Excel 中重复出现的表头、章节标题和空白分隔行会自动跳过。</div><div class="field"><label>默认等级</label><select id="vf_level"><option value="AUTO">✨ 按 Excel 每行等级识别（推荐）</option>${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}">${l}</option>`).join('')}</select></div><div id="vFilePreview" class="vocab-preview hidden"></div><button class="btn full" onclick="importVocabFile()">📥 批量导入</button><button type="button" class="mini full" style="margin-top:8px" onclick="openVocabRollback()">↩️ 撤销最近一次导入</button>`;
   if(mode==='file')$id('vFile').onchange=previewVocabFile;
 }
 function normalizeVocabHeader(v){
@@ -1511,7 +1648,7 @@ function openEditSentence(id,type,level,jp,kana,cn,baseKey){el('modal').classLis
 async function saveEditSentence(id,type,baseKey){const level=$id('es_level').value,jp=$id('es_jp').value.trim(),kana=$id('es_kana').value.trim(),cn=$id('es_cn').value.trim();if(!jp||!kana)return alert('日文句子和假名不能为空');const row={level,jp,kana,cn,source:'管理员修改',is_active:true,base_key:type==='base'?baseKey:null};if(type==='custom'&&id){const {error}=await supabaseClient.from('yesyes_sentences_custom').update(row).eq('id',id);if(error)return alert('保存失败：'+error.message)}else{const {error}=await supabaseClient.from('yesyes_sentences_custom').upsert(row,{onConflict:'base_key'});if(error)return alert('保存失败：'+error.message)}closeModal();await adminSentenceReload();}
 async function deleteSentence(id,type,level,jp,kana,baseKey){if(!confirm(`确定删除这条句子吗？\n${jp}`))return;let error;if(type==='custom'&&id){({error}=await supabaseClient.from('yesyes_sentences_custom').update({is_active:false}).eq('id',id))}else{({error}=await supabaseClient.from('yesyes_sentences_custom').upsert({level,jp,kana,cn:'',source:'管理员隐藏',is_active:false,base_key:baseKey},{onConflict:'base_key'}))}if(error)return alert('删除失败：'+error.message);await adminSentenceReload();}
 function openSentenceImportModal(){el('modal').classList.remove('hidden');el('modalBox').innerHTML=`<div class="modalhead"><h3>＋ 新增句库 / 句子</h3><button class="x" onclick="closeModal()">×</button></div><div class="field"><label>新增方式</label><select id="sImportMode"><option value="manual">手动输入句子</option><option value="file">文件批量导入</option></select></div><div id="sImportBody"></div>`;$id('sImportMode').onchange=renderSentenceImportBody;renderSentenceImportBody()}
-function renderSentenceImportBody(){const mode=$id('sImportMode').value;$id('sImportBody').innerHTML=mode==='manual'?`<div class="field"><label>等级</label><select id="sm_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div class="field"><label>日文句子</label><textarea id="sm_jp" class="bulk-box" style="min-height:100px"></textarea></div><div class="field"><label>假名</label><textarea id="sm_kana" class="bulk-box" style="min-height:80px"></textarea></div><div class="field"><label>中文意思</label><textarea id="sm_cn" class="bulk-box" style="min-height:80px"></textarea></div><button class="btn full" onclick="saveManualSentence()">保存到云端句库</button>`:`<div class="field"><label>选择文件</label><input id="sFile" type="file" accept=".xlsx,.xls,.csv,.txt,.json"></div><div class="notice">推荐 Excel 第一行：<b>等级｜日文句子｜假名｜中文意思</b>。没有等级列时使用默认等级。</div><div class="field"><label>默认等级</label><select id="sf_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div id="sFilePreview" class="vocab-preview hidden"></div><button class="btn full" onclick="importSentenceFile()">📥 批量导入</button>`;if(mode==='file')$id('sFile').onchange=previewSentenceFile}
+function renderSentenceImportBody(){const mode=$id('sImportMode').value;$id('sImportBody').innerHTML=mode==='manual'?`<div class="field"><label>等级</label><select id="sm_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div class="field"><label>日文句子</label><textarea id="sm_jp" class="bulk-box" style="min-height:100px"></textarea></div><div class="field"><label>假名</label><textarea id="sm_kana" class="bulk-box" style="min-height:80px"></textarea></div><div class="field"><label>中文意思</label><textarea id="sm_cn" class="bulk-box" style="min-height:80px"></textarea></div><button class="btn full" onclick="saveManualSentence()">保存到云端句库</button>`:`<div class="field"><label>选择文件</label><input id="sFile" type="file" accept=".xlsx,.xls,.csv,.json"></div><div class="notice">推荐 Excel 第一行：<b>等级｜日文句子｜假名｜中文意思</b>。没有等级列时使用默认等级。</div><div class="field"><label>默认等级</label><select id="sf_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div><div id="sFilePreview" class="vocab-preview hidden"></div><button class="btn full" onclick="importSentenceFile()">📥 批量导入</button>`;if(mode==='file')$id('sFile').onchange=previewSentenceFile}
 function parseSentenceRows(raw,defaultLevel){const arr=Array.isArray(raw)?raw:(raw&&Array.isArray(raw.sentences)?raw.sentences:[]);const pick=(o,n)=>{const keys=Object.keys(o||{});for(const k of n){if(o[k]!=null&&String(o[k]).trim()!=='')return String(o[k]).trim();const kk=keys.find(z=>String(z).replace(/^\uFEFF/,'').trim().toLowerCase()===String(k).trim().toLowerCase());if(kk&&o[kk]!=null&&String(o[kk]).trim()!=='')return String(o[kk]).trim()}return ''};return arr.map(o=>({level:pick(o,['等级','级别','level','Level'])||defaultLevel,jp:pick(o,['日文句子','日语句子','日文原句','日语原句','日文','日语','句子','jp','JP']),kana:pick(o,['假名','读音','kana']),cn:pick(o,['中文意思','中文翻译','中文','释义','cn','translation_cn','translation','Chinese'])})).filter(x=>ADMIN_VOCAB_LEVELS.includes(x.level)&&x.jp&&x.kana)}
 async function readSentenceFile(file,defaultLevel){const ext=file.name.split('.').pop().toLowerCase();if(ext==='json')return parseSentenceRows(JSON.parse(await file.text()),defaultLevel);if(['xlsx','xls','csv'].includes(ext)){if(!window.XLSX)throw new Error('Excel 解析组件尚未加载，请刷新页面后重试');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];return parseSentenceRows(XLSX.utils.sheet_to_json(ws,{defval:''}),defaultLevel)}const lines=(await file.text()).replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim()),delim=lines[0]?.includes('\t')?'\t':',';if(!lines.length)return [];const headers=lines[0].split(delim).map(x=>x.trim());return parseSentenceRows(lines.slice(1).map(line=>{const cells=line.split(delim),o={};headers.forEach((h,i)=>o[h]=cells[i]??'');return o}),defaultLevel)}
 async function previewSentenceFile(){const file=$id('sFile').files?.[0],box=$id('sFilePreview');if(!file||!box)return;try{const rows=await readSentenceFile(file,$id('sf_level').value);window._sentenceImportRows=rows;box.classList.remove('hidden');box.innerHTML=`<b>识别到 ${rows.length} 条</b><table class="table"><thead><tr><th>等级</th><th>日文句子</th><th>假名</th><th>中文</th></tr></thead><tbody>${rows.slice(0,8).map(x=>`<tr><td>${x.level}</td><td>${escapeVocabHTML(x.jp)}</td><td>${escapeVocabHTML(x.kana)}</td><td>${escapeVocabHTML(x.cn)}</td></tr>`).join('')}</tbody></table>${rows.length>8?'<div class="vocab-status">这里只预览前 8 条，导入会处理全部数据。</div>':''}`}catch(e){box.classList.remove('hidden');box.innerHTML=`<div class="notice">文件解析失败：${escapeVocabHTML(e.message||e)}</div>`}}
@@ -1587,10 +1724,15 @@ function renderTeacher(tab='students'){
   el('topLogo').textContent=t.logo;el('topTitle').textContent=t.workspace;el('topSub').textContent=t.subtitle;el('rolePill').textContent='教师后台';
   const nav=`<div class="nav">
     <button class="${tab==='students'?'active':''}" onclick="renderTeacher('students')">👨‍🎓 我的学员</button>
+    <button class="${tab==='libraries'?'active':''}" onclick="renderTeacher('libraries')">📚 共享词库</button>
     <button onclick="alert('学习计划功能预留：以后可按学员制定阶段目标。')">📋 学习计划</button>
     <button class="${tab==='data'?'active':''}" onclick="teacherDataTab()">📈 学习数据</button>
     <button onclick="openTeacherModal('${t.id}')">🎨 工作台设置</button>
   </div>`;
+  if(tab==='libraries'){
+    renderTeacherSharedLibraries();
+    return;
+  }
   if(tab==='data'){
     const active=t.students.filter(s=>s.active!==false);
     const totalTyped=active.reduce((n,s)=>n+(s.typed||0),0);
@@ -1618,6 +1760,29 @@ function renderTeacher(tab='students'){
     return;
   }
   el('teacherView').innerHTML=nav+`<div class="teacher-layout"><div><div class="welcome card"><h2>你好，${t.name} 👋</h2><p>这里是你的教师后台。你可以添加、编辑、停用自己的学员，并设置专属邀请码。</p></div><div class="section card"><div class="section-head"><div><h3>我的学员 · ${t.students.filter(s=>s.active!==false).length} 人</h3><p>停用学员不会删除历史学习数据，之后可以恢复。</p></div><button class="btn" onclick="openStudentModal('${t.id}')">＋ 添加学员</button></div>${t.students.length?t.students.map(s=>`<div class="student-card" style="${s.active===false?'opacity:.62':''}"><div><h4>${s.name} <span class="tag">${s.level}</span> ${s.active===false?'<span class="tag">🔴 已停用</span>':''}</h4><p>目标：${s.goal||'未设置'} · 每日 ${s.daily} 词 · 正确率 ${s.correct||0}% · 已学 ${s.words||0} 词</p><p class="student-code">邀请码：${s.code}</p></div><div class="actions"><button class="mini" onclick="copyText('${s.code}')">复制邀请码</button><button class="mini" onclick="openStudentModal('${t.id}','${s.id}')">编辑</button>${s.active===false?`<button class="mini" onclick="toggleStudent('${t.id}','${s.id}')">恢复</button>`:`<button class="mini" onclick="toggleStudent('${t.id}','${s.id}')">停用</button><button class="mini" onclick="studentPreview('${t.id}','${s.id}')">进入学习端</button>`}</div></div>`).join(''):'<div class="empty">还没有学员。点击右上角“添加学员”即可。</div>'}</div></div><div class="sidecard card"><h4>你的工作台</h4><div class="branding"><div class="bicon">${t.logo}</div><div><b>${t.workspace}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${t.subtitle}</div></div></div><div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8">开放等级：<br>${t.levels.map(x=>`<span class="tag">${x}</span>`).join(' ')}</div></div></div>`;
+}
+
+async function renderTeacherSharedLibraries(selectedLibraryId=null){
+  const root=el('teacherView');
+  root.innerHTML=`<div class="nav"><button onclick="renderTeacher('students')">👨‍🎓 我的学员</button><button class="active" onclick="renderTeacher('libraries')">📚 共享词库</button><button onclick="teacherDataTab()">📈 学习数据</button></div><div class="section card"><div class="section-head"><div><h3>📚 共享给我的词库</h3><p>这些词库由总控管理员授权给你，仅供查看和教学参考。</p></div><button class="btn soft" onclick="renderTeacherSharedLibraries()">↻ 刷新</button></div><div id="teacherSharedLibrariesBody"><div class="empty">正在读取授权词库……</div></div></div>`;
+  const body=$id('teacherSharedLibrariesBody');
+  try{
+    const {data:members,error:mErr}=await supabaseClient.from('yesyes_vocab_library_members').select('library_id,created_at').eq('teacher_id',currentProfile.id).order('created_at',{ascending:false});
+    if(mErr)throw mErr;
+    const ids=(members||[]).map(x=>x.library_id);
+    if(!ids.length){body.innerHTML='<div class="empty">目前还没有管理员授权给你的独立词库。</div>';return;}
+    const {data:libraries,error:lErr}=await supabaseClient.from('yesyes_vocab_libraries').select('id,name,description,created_at').in('id',ids).order('name');
+    if(lErr)throw lErr;
+    if(!libraries?.length){body.innerHTML='<div class="empty">暂无可查看的共享词库。</div>';return;}
+    if(selectedLibraryId){
+      const lib=libraries.find(x=>x.id===selectedLibraryId);if(!lib)throw new Error('该词库已撤销授权或不存在');
+      const {data:words,error:wErr}=await supabaseClient.from('yesyes_vocab_custom').select('id,level,word,reading,meaning,example,example_cn,source').eq('library_id',lib.id).eq('is_active',true).order('created_at',{ascending:true}).limit(1000);
+      if(wErr)throw wErr;
+      body.innerHTML=`<div class="actions" style="margin-bottom:12px"><button class="mini" onclick="renderTeacherSharedLibraries()">← 返回共享词库</button><span class="tag">只读模式</span></div><h3>${escapeVocabHTML(lib.name)}</h3><p style="color:var(--muted);margin:6px 0 14px">${escapeVocabHTML(lib.description||'暂无简介')} · ${(words||[]).length} 个单词</p><div class="vocab-list"><table class="table"><thead><tr><th>等级</th><th>日文</th><th>读音</th><th>中文</th><th>例句</th></tr></thead><tbody>${(words||[]).map(w=>`<tr><td>${escapeVocabHTML(w.level||'—')}</td><td><b>${escapeVocabHTML(w.word)}</b></td><td>${escapeVocabHTML(w.reading)}</td><td>${escapeVocabHTML(w.meaning||'—')}</td><td>${escapeVocabHTML(w.example||'—')}<div style="color:var(--muted);font-size:11px">${escapeVocabHTML(w.example_cn||'')}</div></td></tr>`).join('')||'<tr><td colspan="5" class="empty">这个词库暂时没有单词。</td></tr>'}</tbody></table></div>`;
+      return;
+    }
+    body.innerHTML=`<div class="grid4">${libraries.map(lib=>{const m=members.find(x=>x.library_id===lib.id);return `<div class="library-manage-card"><div class="library-open" role="button" tabindex="0" onclick="renderTeacherSharedLibraries('${lib.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();renderTeacherSharedLibraries('${lib.id}')}"><div class="library-name">${escapeVocabHTML(lib.name)}</div><div class="library-desc">${escapeVocabHTML(lib.description||'暂无简介')}</div><div style="font-size:11px;color:var(--muted);margin-top:8px">授权时间：${m?.created_at?new Date(m.created_at).toLocaleDateString('zh-CN'):'—'}</div></div><div class="library-actions"><button class="mini" onclick="renderTeacherSharedLibraries('${lib.id}')">查看单词 →</button><span class="tag">仅查看</span></div></div>`}).join('')}</div>`;
+  }catch(e){body.innerHTML=`<div class="empty">共享词库读取失败：${escapeVocabHTML(e.message||e)}<br>请确认管理员已执行最新授权 SQL。</div>`;}
 }
 
 async function teacherDataTab(){

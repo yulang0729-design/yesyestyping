@@ -142,11 +142,6 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
 /* 统计卡片与管理总控 */
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .stat { padding: 18px; }
-.vocab-level-card{cursor:pointer;transition:transform .15s ease,background .15s ease,border-color .15s ease;user-select:none}
-.vocab-level-card:hover{transform:translateY(-2px);background:#fffdf5}
-.vocab-level-card.active{background:var(--ira-yellow-soft);border-color:#9a7832;box-shadow:inset 0 0 0 2px rgba(251,192,45,.22),4px 5px 0 #54433a}
-.vocab-level-card:focus-visible{outline:3px solid var(--ira-green);outline-offset:3px}
-
 .stat b { font-size: 30px; color: var(--border-ink); display: block; font-weight: 900; }
 .stat span { font-size: 12px; color: var(--muted); font-weight: 700; }
 .section { margin-top: 16px; padding: 22px; }
@@ -444,6 +439,19 @@ button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-ink
 .goal-emoji{font-size:58px;line-height:1;margin-bottom:12px}.goal-celebrate-box h2{font-size:34px;color:var(--border-ink);margin:0 0 10px;font-weight:900}.goal-jp{font-size:24px;font-weight:900;color:#4f7d2a;margin-bottom:18px}.goal-celebrate-box p{font-size:16px;color:var(--muted);margin:0 0 26px}.goal-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.goal-actions button{min-width:150px}.goal-actions .stop{background:#fff;border-color:var(--border-ink)}
 @keyframes goalPop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
 .example-cn{margin-top:4px;font-size:14px;}
+
+/* 我的复习本：学生个人错词与间隔复习 */
+.review-book-list{display:grid;gap:10px;margin:14px 0;max-height:48vh;overflow:auto;padding-right:4px}
+.review-book-item{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-cream)}
+.review-book-item b{font-size:18px;color:var(--border-ink)}
+.review-book-item small{display:block;color:var(--muted);font-size:12px;margin-top:3px;line-height:1.5}
+.review-book-meta{font-size:11px;color:var(--muted);text-align:right;white-space:nowrap}
+.review-book-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.review-book-stats>div{background:var(--ira-yellow-soft);border:1.5px solid var(--border-ink);border-radius:12px;padding:10px;text-align:center}
+.review-book-stats b{display:block;font-size:22px;color:var(--border-ink)}
+.review-book-stats span{font-size:11px;color:var(--muted);font-weight:700}
+@media(max-width:620px){.review-book-item{grid-template-columns:1fr}.review-book-meta{text-align:left}}
+
 </style>
 </head>
 <body>
@@ -805,7 +813,7 @@ function renderAdminVocab(){
   const per=80,total=adminVocabCache.filtered.length,pages=Math.max(1,Math.ceil(total/per));
   const start=(adminVocabCache.page-1)*per,items=adminVocabCache.filtered.slice(start,start+per);
   const allChecked=items.length>0&&items.every(x=>adminVocabCache.selected.has(vocabRowKey(x)));
-  const cards=ADMIN_VOCAB_LEVELS.map(lv=>`<div class="stat card vocab-level-card ${adminVocabCache.level===lv?'active':''}" role="button" tabindex="0" aria-label="查看${lv}词库" aria-pressed="${adminVocabCache.level===lv}" onclick="setAdminVocabLevel('${lv}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setAdminVocabLevel('${lv}')}"><b>${adminVocabCache.rows.filter(x=>x.level===lv).length.toLocaleString()}</b><span>${lv} 当前词汇 · 点击查看</span></div>`).join('');
+  const cards=ADMIN_VOCAB_LEVELS.map(lv=>`<div class="stat card"><b>${adminVocabCache.rows.filter(x=>x.level===lv).length.toLocaleString()}</b><span>${lv} 当前词汇</span></div>`).join('');
   root.innerHTML=`<div class="section card">
     <div class="section-head"><div><h3>📚 词库管理</h3><p>这里管理你自己上传的 N5—N1 词库。当前已移除原内置 JLPT 词库，上传后即可加入学员练习。</p></div><div class="actions"><button class="btn soft" onclick="openVocabImportModal()">＋ 新增词库 / 单词</button><button class="btn soft" style="border-color:#b44b3e;color:#9b3c31" onclick="openVocabResetModal()">🧹 清空云端词库</button></div></div>
     <div class="grid4" style="margin-bottom:16px">${cards}</div>
@@ -847,11 +855,6 @@ function renderAdminVocab(){
   $id('vocabLevel').onchange=e=>{adminVocabCache.level=e.target.value;adminVocabCache.page=1;renderAdminVocab()};
 }
 
-function setAdminVocabLevel(level){
-  adminVocabCache.level=adminVocabCache.level===level?'ALL':level;
-  adminVocabCache.page=1;
-  renderAdminVocab();
-}
 function adminVocabPage(d){adminVocabCache.page+=d;renderAdminVocab()}
 async function adminVocabReload(){
   const root=$id('adminVocabRoot');if(root)root.innerHTML='<div class="section card"><div class="empty">正在读取 N5—N1 全部词库…</div></div>';
@@ -943,11 +946,11 @@ async function batchDeleteVocab(){
 function openEditVocab(id){
   const x=adminVocabCache.rows.find(r=>r.id===id); if(!x)return;
   el('modal').classList.remove('hidden');
-  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 编辑单词</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">修改后会同步到云端词库。学员端下次读取词库时会使用新的释义。</div><div class="field"><label>JLPT 等级</label><select id="ev_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option value="${l}" ${x.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label>日文单词</label><input id="ev_word" value="${escapeVocabHTML(x.kanji)}"></div><div class="field"><label>读音</label><input id="ev_reading" value="${escapeVocabHTML(x.kana)}"></div><div class="field"><label>中文意思</label><input id="ev_meaning" value="${escapeVocabHTML(x.meaning)}"></div><div class="field"><label>例句（可选）</label><input id="ev_example" value="${escapeVocabHTML(x.example)}"></div><div class="field"><label>例句中文（可选）</label><input id="ev_example_cn" value="${escapeVocabHTML(x.exampleCN)}"></div><button class="btn full" onclick="saveEditVocab('${id}')">保存修改</button>`;
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>✎ 编辑单词</h3><button class="x" onclick="closeModal()">×</button></div><div class="notice">修改后会同步到云端词库。学员端下次读取词库时会使用新的释义。</div><div class="field"><label>JLPT 等级</label><select id="ev_level" disabled>${ADMIN_VOCAB_LEVELS.map(l=>`<option ${x.level===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label>日文单词</label><input id="ev_word" value="${escapeVocabHTML(x.kanji)}"></div><div class="field"><label>读音</label><input id="ev_reading" value="${escapeVocabHTML(x.kana)}"></div><div class="field"><label>中文意思</label><input id="ev_meaning" value="${escapeVocabHTML(x.meaning)}"></div><div class="field"><label>例句（可选）</label><input id="ev_example" value="${escapeVocabHTML(x.example)}"></div><div class="field"><label>例句中文（可选）</label><input id="ev_example_cn" value="${escapeVocabHTML(x.exampleCN)}"></div><button class="btn full" onclick="saveEditVocab('${id}')">保存修改</button>`;
 }
 async function saveEditVocab(id){
-  const level=$id('ev_level').value,word=$id('ev_word').value.trim(),reading=$id('ev_reading').value.trim(); if(!word||!reading)return alert('日文单词和读音不能为空');
-  const {error}=await supabaseClient.from('yesyes_vocab_custom').update({level,word,reading,meaning:$id('ev_meaning').value.trim(),example:$id('ev_example').value.trim(),example_cn:$id('ev_example_cn').value.trim()}).eq('id',id);
+  const word=$id('ev_word').value.trim(),reading=$id('ev_reading').value.trim(); if(!word||!reading)return alert('日文单词和读音不能为空');
+  const {error}=await supabaseClient.from('yesyes_vocab_custom').update({word,reading,meaning:$id('ev_meaning').value.trim(),example:$id('ev_example').value.trim(),example_cn:$id('ev_example_cn').value.trim()}).eq('id',id);
   if(error)return alert('保存失败：'+error.message);
   closeModal(); await adminVocabReload();
 }
@@ -970,35 +973,9 @@ async function saveEditBaseVocab(){
 
 function openVocabImportModal(){
   el('modal').classList.remove('hidden');
-  el('modalBox').innerHTML=`<div class="modalhead"><h3>＋ 新增内容</h3><button class="x" onclick="closeModal()">×</button></div>
-  <div class="notice">选择你要添加的内容类型。新增词库支持 Excel / CSV / JSON 等批量导入；新增单词可直接手动录入。</div>
-  <div class="section card" style="padding:18px;margin-top:14px;cursor:pointer" role="button" tabindex="0" onclick="openVocabLibraryModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVocabLibraryModal()}">
-    <h3 style="color:var(--border-ink);font-size:17px">📚 新增词库</h3><p style="color:var(--muted);font-size:12px;margin-top:6px;line-height:1.7">通过 Excel / CSV / JSON 批量导入一组词汇，并按每条单词的 JLPT 等级归入对应词库。</p>
-    <button type="button" class="btn soft full" onclick="event.stopPropagation();openVocabLibraryModal()">选择新增词库</button>
-  </div>
-  <div class="section card" style="padding:18px;margin-top:12px;cursor:pointer" role="button" tabindex="0" onclick="openVocabAddWordModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVocabAddWordModal()}">
-    <h3 style="color:var(--border-ink);font-size:17px">✏️ 新增单词</h3><p style="color:var(--muted);font-size:12px;margin-top:6px;line-height:1.7">手动填写等级、日文、读音、中文释义和例句。</p>
-    <button type="button" class="btn soft full" onclick="event.stopPropagation();openVocabAddWordModal()">手动新增单词</button>
-  </div>`;
-}
-function openVocabLibraryModal(){
-  el('modal').classList.remove('hidden');
-  el('modalBox').innerHTML=`<div class="modalhead"><h3>📚 新增词库</h3><button class="x" onclick="closeModal()">×</button></div>
-  <div class="notice">上传一份词汇文件即可批量加入云端词库。请在文件中提供「等级」列（N5～N1），系统会按每条词汇的等级自动归类。当前词库采用 N5～N1 等级分类，暂不支持创建独立命名的自定义分组。</div>
-  <div class="field"><label>导入方式</label><select id="vImportMode"><option value="file">文件批量导入</option><option value="manual">手动输入单词</option></select></div><div id="vImportBody"></div>`;
-  $id('vImportMode').onchange=()=>{if($id('vImportMode').value==='manual'){openVocabAddWordModal();return;}renderVocabImportBody();};
-  renderVocabImportBody();
-}
-function openVocabAddWordModal(){
-  el('modal').classList.remove('hidden');
-  el('modalBox').innerHTML=`<div class="modalhead"><h3>✏️ 新增单词</h3><button class="x" onclick="closeModal()">×</button></div>
-  <div class="field"><label>等级</label><select id="vm_level">${ADMIN_VOCAB_LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></div>
-  <div class="field"><label>日文单词</label><input id="vm_word" placeholder="例如 賑やか"></div>
-  <div class="field"><label>读音</label><input id="vm_reading" placeholder="例如 にぎやか"></div>
-  <div class="field"><label>中文意思</label><input id="vm_meaning" placeholder="例如 热闹"></div>
-  <div class="field"><label>例句（可选）</label><input id="vm_example"></div>
-  <div class="field"><label>例句中文（可选）</label><input id="vm_example_cn"></div>
-  <button class="btn full" onclick="saveManualVocab()">保存到云端词库</button>`;
+  el('modalBox').innerHTML=`<div class="modalhead"><h3>＋ 新增词库 / 单词</h3><button class="x" onclick="closeModal()">×</button></div>
+  <div class="field"><label>新增方式</label><select id="vImportMode"><option value="manual">手动输入单词</option><option value="file">文件批量导入</option></select></div><div id="vImportBody"></div>`;
+  $id('vImportMode').onchange=renderVocabImportBody;renderVocabImportBody();
 }
 function renderVocabImportBody(){
   const mode=$id('vImportMode').value;
@@ -1849,6 +1826,7 @@ function loadLearnerState(s){
     learned:saved.learned||{N5:{},N4:{},N3:{},N2:{},N1:{}},
     sentenceLearned:saved.sentenceLearned||{},
     mistakes:saved.mistakes||{},
+    reviewSchedule:saved.reviewSchedule||{},
     typed:saved.typed||0,correct:saved.correct||0,streak:saved.streak||0,wrong:0,
     dailyRecord:dailyRecord,todayDone:todayDone,
     sentenceDailyRecord:sentenceDailyRecord,sentenceTodayDone:sentenceTodayDone,
@@ -1864,6 +1842,7 @@ async function saveLearner(){
   localStorage.setItem(learnerKey(),JSON.stringify({
     learned:learnerState.learned,
     mistakes:learnerState.mistakes,
+    reviewSchedule:learnerState.reviewSchedule||{},
     typed:learnerState.typed,
     correct:learnerState.correct,
     streak:learnerState.streak,
@@ -2032,13 +2011,15 @@ function nextQuestion2(){
 
   if(learnerState.reviewMode){
     const keys=Object.keys(learnerState.mistakes[learnerState.level]||{});
-    const pool=(learnerState.data[learnerState.level]||[]).filter(w=>keys.includes(keyFor2(w)));
+    const pool=(learnerState.data[learnerState.level]||[]).filter(w=>keys.includes(keyFor2(w))&&reviewDue2(learnerState.level,keyFor2(w)));
     learnerState.reviewPool=pool;
     if(!pool.length){
       learnerState.reviewMode=false;
       learnerState.pool=[];
+      $id('reviewTab2')?.classList.remove('active');
+      $id('wordTab2')?.classList.add('active');
       renderStudentStatsOnly();
-      alert('太棒啦！当前级别已经没有待复习错词了 🎉');
+      alert('今日到期的错词已经复习完啦！后续单词会按计划再次出现。🎉');
       renderWord2(false);
       return;
     }
@@ -2251,26 +2232,52 @@ function mixedSentenceMatch2(input,jp,kana){
   return false;
 }
 function wordMixedMatch2(input,word,kana){const a=answerKey2(input),w=answerKey2(word),k=kanaToHira2(answerKey2(kana));if(!a)return false;if(a===w||a===k)return true;const inChars=[...kanaToHira2(a)],kanaChars=[...k],wordChars=[...kanaToHira2(w)],isKana=ch=>/[ぁ-ゖー]/.test(ch);const allowed=new Set(wordChars.filter(ch=>!isKana(ch)));if(inChars.some(ch=>!isKana(ch)&&!allowed.has(ch)))return false;const memo=new Map();function dfs(i,j){const key=i+'|'+j;if(memo.has(key))return memo.get(key);if(i===inChars.length){const ok=j===kanaChars.length;memo.set(key,ok);return ok}const ch=inChars[i];if(isKana(ch)){const ok=j<kanaChars.length&&ch===kanaChars[j]&&dfs(i+1,j+1);memo.set(key,ok);return ok}for(let end=j+1;end<=kanaChars.length;end++)if(dfs(i+1,end)){memo.set(key,true);return true}memo.set(key,false);return false}return dfs(0,0)}
+const ACCEPTED_WORD_ANSWERS2={
+  '留学生':['留学']
+};
 function wordAnswerCorrect2(input,w){
   const a=answerKey2(input);if(!a)return false;
   const rawVariants=[...orthographicVariants2(w.kana),...orthographicVariants2(w.kanji)];
   const variants=rawVariants.flatMap(x=>answerVariants2(x));
-  if(variants.includes(a))return true;
+  const accepted=(ACCEPTED_WORD_ANSWERS2[w.kanji]||[]).flatMap(x=>answerVariants2(x));
+  if(variants.includes(a)||accepted.includes(a))return true;
   return wordMixedMatch2(input,w.kanji,w.kana);
 }
 function expectedAnswers2(){const w=learnerState.current;return learnerState.mode==='sentence'?{exact:answerVariants2(w.kana).concat(answerVariants2(w.jp)),mixed:true}:answerVariants2(w.kana).concat(answerVariants2(w.kanji))}
 function markLearned2(w){
   if(!learnerState.learned[learnerState.level])learnerState.learned[learnerState.level]={};
   learnerState.learned[learnerState.level][keyFor2(w)]=Date.now();
-  if(learnerState.mistakes[learnerState.level]){
-    delete learnerState.mistakes[learnerState.level][keyFor2(w)];
-  }
+  // 答对不直接清除错词；错词必须经过间隔复习阶段后才算掌握。
 }
 
-function recordMistake(w){
-  if(!learnerState.mistakes[learnerState.level]) learnerState.mistakes[learnerState.level]={};
-  learnerState.mistakes[learnerState.level][keyFor2(w)]=(learnerState.mistakes[learnerState.level][keyFor2(w)]||0)+1;
+const REVIEW_INTERVALS2=[1,3,7,15,30];
+function reviewMeta2(level,key){
+  if(!learnerState.reviewSchedule)learnerState.reviewSchedule={};
+  if(!learnerState.reviewSchedule[level])learnerState.reviewSchedule[level]={};
+  return learnerState.reviewSchedule[level][key]||(learnerState.reviewSchedule[level][key]={stage:0,wrongCount:0,nextReviewAt:0,lastAt:0,mastered:false});
 }
+function recordMistake(w){
+  const lv=w.level||learnerState.level,key=keyFor2(w),now=Date.now();
+  if(!learnerState.mistakes[lv])learnerState.mistakes[lv]={};
+  learnerState.mistakes[lv][key]=(Number(learnerState.mistakes[lv][key])||0)+1;
+  const meta=reviewMeta2(lv,key);
+  meta.wrongCount=(meta.wrongCount||0)+1;meta.stage=0;meta.nextReviewAt=now;meta.lastAt=now;meta.lastResult='wrong';meta.mastered=false;
+  meta.word=w.kanji||'';meta.reading=w.kana||'';meta.meaning=w.meaning||'';
+}
+function recordReviewSuccess2(w){
+  const lv=w.level||learnerState.level,key=keyFor2(w);
+  if(!learnerState.mistakes[lv]?.[key])return;
+  const meta=reviewMeta2(lv,key);meta.stage=Math.min(REVIEW_INTERVALS2.length,(meta.stage||0)+1);
+  meta.lastAt=Date.now();meta.lastResult='correct';meta.word=w.kanji||meta.word||'';meta.reading=w.kana||meta.reading||'';meta.meaning=w.meaning||meta.meaning||'';
+  if(meta.stage>=REVIEW_INTERVALS2.length){
+    meta.mastered=true;meta.nextReviewAt=null;delete learnerState.mistakes[lv][key];
+  }else{
+    meta.mastered=false;meta.nextReviewAt=Date.now()+REVIEW_INTERVALS2[meta.stage-1]*86400000;
+  }
+}
+function reviewDue2(level,key){const m=reviewMeta2(level,key);return !m.mastered&&(!m.nextReviewAt||m.nextReviewAt<=Date.now())}
+function formatReviewDate2(ts){if(!ts)return '待复习';if(ts<=Date.now())return '今天';return new Date(ts).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})}
+function escapeReviewText2(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function sentenceKey2(w){return w?._key||`fallback:${w.level||learnerState.level}|${w.jp||''}|${w.kana||''}`}
 function sentenceLearnedCount2(){
@@ -2302,6 +2309,7 @@ function submit2(){
     }else{
       learnerState.todayDone++;
       learnerState.dailyRecord[todayKey()]=learnerState.todayDone;
+      recordReviewSuccess2(w);
       markLearned2(w);
     }
     learnerState.history.unshift({text:learnerState.mode==='word'?w.kanji:w.jp,ok:true});
@@ -2320,12 +2328,13 @@ function submit2(){
     learnerState.typed++;
     learnerState.streak=0;
     learnerState.wrong++;
+    if(learnerState.mode==='word'){recordMistake(w);saveLearner();renderStudentStatsOnly();}
     updateComboUI();
     
     const inp=$id('typingInput');
     inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');
     inp.className='input bad';
-    $id('feedback').textContent=`再试一次 (${learnerState.wrong}/3)`;
+    $id('feedback').textContent='这次没有答对，已自动加入复习本。再试一次吧！';
     
     if(learnerState.wrong>=2){
       $id('hintText').textContent=learnerState.mode==='word'?`读音提示：${w.kana}`:`句子读音：${w.kana}`;
@@ -2335,7 +2344,6 @@ function submit2(){
     if(learnerState.wrong>=3){
       $id('hintText').textContent=learnerState.mode==='word'?`正确答案：${w.kana} / ${w.kanji}`:`正确答案：${w.kana}`;
       $id('continueBtn').className='btn-continue show';
-      recordMistake(w);
       learnerState.history.unshift({text:learnerState.mode==='word'?w.kanji:w.jp,ok:false});
       learnerState.history=learnerState.history.slice(0,50);
       saveLearner();
@@ -2483,18 +2491,43 @@ async function hydrateLearnerFromCloud(s){
       }
       if(r.status==='learning' && (r.wrong_count||0)>0){
         if(!learnerState.mistakes[r.level])learnerState.mistakes[r.level]={};
-        learnerState.mistakes[r.level][r.word_key]=r.wrong_count;
+        if(!learnerState.mistakes[r.level][r.word_key])learnerState.mistakes[r.level][r.word_key]=r.wrong_count;
+        const meta=reviewMeta2(r.level,r.word_key);meta.wrongCount=Math.max(meta.wrongCount||0,r.wrong_count||0);meta.word=r.word||meta.word||'';meta.reading=r.reading||meta.reading||'';meta.meaning=r.meaning||meta.meaning||'';
       }
     });
     const {data:typing,error:tErr}=await supabaseClient.from('yesyes_typing_records')
-      .select('is_correct,mode,item_key,created_at')
+      .select('is_correct,mode,level,item_key,created_at')
       .eq('student_id',s.id)
       .order('created_at',{ascending:false})
       .limit(5000);
     if(!tErr&&typing){
       learnerState.typed=typing.length;
       learnerState.correct=typing.filter(x=>x.is_correct).length;
-
+      // 用已有打字记录重建个人复习本，不新增数据库表或修改现有表结构。
+      const ordered=[...typing].filter(r=>r.mode==='word'&&r.item_key).reverse();
+      const replay={};
+      ordered.forEach(r=>{
+        const lv=r.level||'N5',key=r.item_key,stamp=Date.parse(r.created_at)||Date.now(),id=lv+'::'+key;
+        const m=replay[id]||(replay[id]={level:lv,key,wrongCount:0,stage:0,nextReviewAt:0,lastAt:0,lastResult:'',mastered:false});
+        if(r.is_correct){
+          if(m.wrongCount>0&&!m.mastered){
+            m.stage=Math.min(REVIEW_INTERVALS2.length,m.stage+1);m.lastAt=stamp;m.lastResult='correct';
+            if(m.stage>=REVIEW_INTERVALS2.length){m.mastered=true;m.nextReviewAt=null;}
+            else m.nextReviewAt=stamp+REVIEW_INTERVALS2[m.stage-1]*86400000;
+          }
+        }else{
+          m.wrongCount++;m.stage=0;m.nextReviewAt=stamp;m.lastAt=stamp;m.lastResult='wrong';m.mastered=false;
+        }
+      });
+      Object.values(replay).forEach(cloud=>{
+        const {level:lv,key}=cloud;if(!learnerState.mistakes[lv])learnerState.mistakes[lv]={};
+        const local=learnerState.reviewSchedule?.[lv]?.[key];
+        const chosen=local&&local.lastAt>cloud.lastAt?local:cloud;
+        if(!learnerState.reviewSchedule[lv])learnerState.reviewSchedule[lv]={};
+        learnerState.reviewSchedule[lv][key]={...chosen};
+        if(chosen.mastered)delete learnerState.mistakes[lv][key];
+        else if(chosen.wrongCount>0)learnerState.mistakes[lv][key]=Math.max(Number(learnerState.mistakes[lv][key])||0,chosen.wrongCount);
+      });
       // 句子练习的进度以「句库中的句子」为单位，并从云端打字记录恢复。
       // item_key 使用句库稳定 ID，因此管理员编辑句子内容后，历史进度仍然能对应到同一句。
       const currentSentenceKeys=new Set((SENTENCES||[]).map(sentenceKey2));
@@ -2529,7 +2562,7 @@ async function loadLearnerStateInner(s){
       <div class="student-tabs">
         <button id="wordTab2" class="tab active">单词打字</button>
         <button id="sentenceTab2" class="tab">基础句子</button>
-        <button id="reviewTab2" class="tab">🔄 错题复习</button>
+        <button id="reviewTab2" class="tab">📖 我的复习本</button>
       </div>
       <span class="pill" id="modeLabel">${learnerState.level} · 今日目标 ${getStudentDaily()} 词</span>
       <div class="target" id="target">准备中…</div>
@@ -2563,7 +2596,7 @@ async function loadLearnerStateInner(s){
           <b id="studentAccuracy" style="font-size:22px">${s.correct||0}%</b><span>正确率</span>
         </div>
         <button id="mistakeReviewCard" class="stat" style="box-shadow:none;border:2px solid var(--border-ink);border-radius:14px;background:var(--ira-pink-soft);text-align:left;cursor:pointer;width:100%;">
-          <b id="studentMistakes" style="font-size:22px;color:var(--border-ink)">0 词</b><span>待复习错题 · 点击复习</span>
+          <b id="studentMistakes" style="font-size:22px;color:var(--border-ink)">0 词</b><span>我的复习本 · 点击查看</span>
         </button>
       </div>
       
@@ -2615,11 +2648,41 @@ Promise.all(levelsToLoad.map(lv=>loadLevel2(lv))).then(()=>{
 
 function tLevels(){const t=db.teachers.find(x=>x.id===current.teacherId);return t.levels.length?t.levels:['N5']}
 
+async function openReviewBook2(){
+  if(!learnerState)return;
+  const levels=isGuest?['N5']:tLevels();
+  await Promise.all(levels.map(lv=>loadLevel2(lv)));
+  const all=[];
+  levels.forEach(lv=>{
+    const map=learnerState.mistakes[lv]||{};
+    Object.keys(map).forEach(key=>{
+      const w=(learnerState.data[lv]||[]).find(x=>keyFor2(x)===key);
+      const m=reviewMeta2(lv,key);
+      all.push({level:lv,key,word:w?.kanji||m.word||key.split('|')[0],reading:w?.kana||m.reading||key.split('|')[1]||'',meaning:w?.meaning||m.meaning||'',wrongCount:m.wrongCount||map[key]||1,stage:m.stage||0,nextReviewAt:m.nextReviewAt||0,mastered:!!m.mastered});
+    });
+  });
+  const due=all.filter(x=>!x.mastered&&(!x.nextReviewAt||x.nextReviewAt<=Date.now())).length;
+  const modal=document.createElement('div');modal.className='modal';modal.id='reviewBookModal2';
+  modal.innerHTML=`<div class="modalbox card" style="width:min(720px,100%)">
+    <div class="modalhead"><h3>📖 我的复习本</h3><button class="x" id="closeReviewBook2">×</button></div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.7">每次答错都会自动收录。答对后按 1、3、7、15、30 天逐步延长复习间隔。</p>
+    <div class="review-book-stats"><div><b>${all.length}</b><span>待巩固单词</span></div><div><b>${due}</b><span>今日到期</span></div><div><b>${all.reduce((n,x)=>n+x.wrongCount,0)}</b><span>累计答错次数</span></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><b>错词记录</b><span style="font-size:11px;color:var(--muted)">按等级查看 · 已错次数持续累计</span></div>
+    <div class="review-book-list">${all.length?all.sort((a,b)=>(a.nextReviewAt||0)-(b.nextReviewAt||0)).map(x=>`<div class="review-book-item"><div><b>${escapeReviewText2(x.word)}</b><small>${escapeReviewText2(x.reading)} · ${escapeReviewText2(x.meaning||'释义暂缺')} · ${x.level}</small></div><div class="review-book-meta"><strong>${x.stage>=5?'已掌握':`第 ${x.stage+1} 阶段`}</strong><br>错 ${x.wrongCount} 次 · ${x.stage>=5?'完成':(x.nextReviewAt&&x.nextReviewAt>Date.now()?'下次 '+formatReviewDate2(x.nextReviewAt):'今日待复习')}</div></div>`).join(''):'<div class="empty">还没有错词，继续保持！🌱</div>'}</div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn soft" id="closeReviewBookBottom2">关闭</button><button class="btn" id="startDueReview2" ${due?'':'disabled'}>开始今日复习（${due}）</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  const close=()=>modal.remove();
+  modal.querySelector('#closeReviewBook2').onclick=close;modal.querySelector('#closeReviewBookBottom2').onclick=close;
+  modal.addEventListener('click',e=>{if(e.target===modal)close()});
+  modal.querySelector('#startDueReview2').onclick=async()=>{const first=levels.find(lv=>Object.keys(learnerState.mistakes[lv]||{}).some(k=>reviewDue2(lv,k)));close();if(first){learnerState.level=first;const sel=$id('studentLevel');if(sel)sel.value=first;await loadLevel2(first);startMistakeReview2()}else alert('目前没有到期复习单词。')};
+}
+
 function startMistakeReview2(){
   if(!learnerState)return;
   const keys=Object.keys(learnerState.mistakes[learnerState.level]||{});
-  const pool=(learnerState.data[learnerState.level]||[]).filter(w=>keys.includes(keyFor2(w)));
-  if(!pool.length){alert(`当前 ${learnerState.level} 没有待复习错词。`);return;}
+  const pool=(learnerState.data[learnerState.level]||[]).filter(w=>keys.includes(keyFor2(w))&&reviewDue2(learnerState.level,keyFor2(w)));
+  if(!pool.length){alert(`当前 ${learnerState.level} 暂无到期复习单词。可以先在「我的复习本」查看后续复习安排。`);return;}
   learnerState.reviewMode=true;
   learnerState.mode='word';
   learnerState.pool=[];
@@ -2676,10 +2739,8 @@ function bindStudentUI(){
     nextQuestion2();
   };
   
-  $id('reviewTab2').onclick=()=>{
-    if(learnerState.reviewMode) exitMistakeReview2(); else startMistakeReview2();
-  };
-  $id('mistakeReviewCard').onclick=()=>startMistakeReview2();
+  $id('reviewTab2').onclick=()=>openReviewBook2();
+  $id('mistakeReviewCard').onclick=()=>openReviewBook2();
 
   $id('hintBtn').onclick=()=>{
     const w=learnerState.current;if(!w)return;
@@ -2713,17 +2774,15 @@ function bindStudentUI(){
   const inp=$id('typingInput');
   let compositionRecentlyEnded=false;
   let lastSoundValue=inp.value;
-  let lastSoundAt=0;
+  let lastPhysicalKeyAt=0;
 
   const playInputSoundOnce=()=>{
     if(learnerState?.sound==='mute'||learnerState?.volume<=0)return;
-    const now=Date.now();
-    if(now-lastSoundAt<55)return;
-    lastSoundAt=now;
+    // 直接在键盘事件的用户手势中触发音频，避免等待 input 事件或轮询。
     AudioEngine2.play('key');
   };
 
-  // 用户点击输入框时解锁 Web Audio；兼容桌面、iPhone、安卓、鸿蒙。
+  // 用户点击输入框时提前解锁 Web Audio，避免首次按键等待 resume。
   const unlockInputAudio=()=>AudioEngine2.unlock();
   inp.addEventListener('focus',unlockInputAudio,{passive:true});
   inp.addEventListener('pointerdown',unlockInputAudio,{passive:true});
@@ -2739,23 +2798,11 @@ function bindStudentUI(){
     compositionRecentlyEnded=true;
     clearTimeout(inp._imeTimer);
     inp._imeTimer=setTimeout(()=>{compositionRecentlyEnded=false},220);
-    // compositionend 后通常会紧接 input；这里不直接播放，避免重复。
-    setTimeout(()=>syncActualInputSound(),0);
+    // 只同步内容状态，不额外播放，避免和物理按键音重复。
+    setTimeout(()=>{lastSoundValue=inp.value},0);
   });
 
-  // 唯一的核心原则：只要输入框“实际内容”发生变化，就响一次。
-  // 不再让 keydown / beforeinput / compositionend 各自播放，避免双响。
-  function syncActualInputSound(){
-    if(inp.value===lastSoundValue)return false;
-    lastSoundValue=inp.value;
-    playInputSoundOnce();
-    return true;
-  }
-
-  inp.addEventListener('input',()=>{
-    syncActualInputSound();
-  });
-
+  // 普通键盘及日语输入法的物理按键：keydown 发生时立即播放。
   inp.addEventListener('keydown',e=>{
     if(e.key==='Enter'){
       if(imeComposing || e.isComposing)return;
@@ -2774,18 +2821,21 @@ function bindStudentUI(){
       lastSoundValue='';
       return;
     }
-    // 不在 keydown 播放字符/删除音；统一交给 input 事件。
+    const isTypingKey = e.key.length===1 || e.key==='Backspace' || e.key==='Delete';
+    if(isTypingKey){
+      lastPhysicalKeyAt=performance.now();
+      playInputSoundOnce();
+    }
   });
 
-  // 少数软键盘/WebView 的 input 事件时序异常时，用 value 变化兜底。
-  const soundPoll=setInterval(()=>{
-    if(document.hidden || document.activeElement!==inp)return;
-    syncActualInputSound();
-  },90);
-  inp._soundPoll=soundPoll;
-  inp.addEventListener('blur',()=>{
-    if(inp._soundPoll){clearInterval(inp._soundPoll);inp._soundPoll=null;}
-  },{once:true});
+  // 软键盘可能不派发 keydown；input 事件仅作为即时兜底。
+  // 若刚刚已由 keydown 播放，则跳过，避免同一次输入双响。
+  inp.addEventListener('input',()=>{
+    const value=inp.value;
+    if(value===lastSoundValue)return;
+    lastSoundValue=value;
+    if(performance.now()-lastPhysicalKeyAt>100)playInputSoundOnce();
+  });
 
 }
 
